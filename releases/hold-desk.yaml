@@ -1,0 +1,17 @@
+# Release set for the Hold Desk demo: which chart version and image digest of each service runs in each tier.
+# Promotion = copy a tier's block to the next tier in a PR. Production must equal staging.
+# Digests of 000...0 are placeholders and are only allowed in the local tier.
+namespace: release-hold-desk
+chartRegistry: oci://ghcr.io/platform-all-the-things/charts
+# Install order: dependencies first.
+services:
+  - { release: erp-mock,          chart: erp-mock,          repo: release-erp-mock }
+  - { release: hold-desk-mcp,     chart: hold-desk-mcp,     repo: release-hold-desk-mcp }
+  - { release: hold-desk-backend, chart: hold-desk-backend, repo: release-hold-desk-backend }
+tiers:
+  local:
+    erp-mock:          { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    hold-desk-mcp:     { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    hold-desk-backend: { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+  staging: {}      # filled by the first promotion PR once images are published
+  production: {}   # must equal staging after promotion

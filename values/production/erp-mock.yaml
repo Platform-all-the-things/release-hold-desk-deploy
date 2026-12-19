@@ -1,0 +1,8 @@
+global:
+  environment: production
+replicaCount: 2
+env:
+  - name: PORT
+    value: "8080"
+  - name: ENABLE_ADMIN
+    value: "false"
