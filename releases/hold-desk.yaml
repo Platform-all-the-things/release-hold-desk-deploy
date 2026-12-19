@@ -8,10 +8,13 @@ services:
   - { release: erp-mock,          chart: erp-mock,          repo: release-erp-mock }
   - { release: hold-desk-mcp,     chart: hold-desk-mcp,     repo: release-hold-desk-mcp }
   - { release: hold-desk-backend, chart: hold-desk-backend, repo: release-hold-desk-backend }
+  # Only installed with LLM=1 (AGENT_MODE=llm). The chart lives in this repo; the image is upstream's, pinned by digest.
+  - { release: litellm,           chart: litellm,           repo: release-hold-desk-deploy, local: true, optional: true, test: false }
 tiers:
   local:
     erp-mock:          { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
     hold-desk-mcp:     { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
     hold-desk-backend: { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    litellm:           { version: 0.1.0, digest: "sha256:6513f49a1a812bcc665426b5ffeecb05abf273b88f8490977199cdb0fbd7a896" }
   staging: {}      # filled by the first promotion PR once images are published
   production: {}   # must equal staging after promotion

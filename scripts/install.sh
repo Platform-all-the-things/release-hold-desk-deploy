@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install the Hold Desk release set on one cluster, in dependency order, from the charts in GHCR.
-# Usage: scripts/install.sh <local|gke|aks> <local|staging|production> [adapters-dir]
+# Usage: [LLM=1] [YES=1] scripts/install.sh <local|gke|aks> <local|staging|production> [adapters-dir]
+# LLM=1 also installs LiteLLM and switches the backend to AGENT_MODE=llm (needs Secret litellm-provider-key).
 # Refuses eks (render-and-lint only). Staging and production need a promoted, digest-pinned release set.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,9 +16,12 @@ echo "Installing tier '$env' on provider '$provider' into context '$ctx'"
 eval "$(python3 scripts/release_set_env.py "$env")"   # sets REGISTRY, NAMESPACE, SERVICES
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE"
 for svc in $SERVICES; do
-  IFS='|' read -r release chart version digest <<<"$svc"
+  IFS='|' read -r release chart version digest optional runtest <<<"$svc"
+  [ "$optional" = 1 ] && [ "${LLM:-}" != 1 ] && continue
+  extra=()
+  if [ "${LLM:-}" = 1 ] && [ "$release" = hold-desk-backend ]; then extra=(-f overlays/llm.yaml -f overlays/skill-prompts.yaml); fi
   helm upgrade --install "$release" "$REGISTRY/$chart" --version "$version" -n "$NAMESPACE" \
-    -f "$adapters/$provider/values.yaml" -f "values/$env/$release.yaml" \
+    -f "$adapters/$provider/values.yaml" -f "values/$env/$release.yaml" "${extra[@]}" \
     --set "image.digest=$digest" --wait --timeout 5m
-  helm test "$release" -n "$NAMESPACE" --timeout 2m
+  [ "$runtest" = 1 ] && helm test "$release" -n "$NAMESPACE" --timeout 2m
 done

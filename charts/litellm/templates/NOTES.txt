@@ -1,0 +1,3 @@
+litellm {{ .Chart.Version }} on {{ .Values.global.cloud.provider }} ({{ .Values.global.environment }}).
+Routes: {{ range .Values.routes }}{{ .name }}={{ .model }} {{ end }}
+The provider key is read from the Secret "{{ .Values.apiKeySecret.name }}" (key "{{ .Values.apiKeySecret.key }}"). Create it first; nothing here stores a key.
