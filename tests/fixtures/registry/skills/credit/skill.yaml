@@ -1,0 +1,2 @@
+metadata: {name: hold-desk-credit, version: 0.1.0}
+spec: {stage: credit, prompt: prompt.md, tools: [get_hold, add_hold_note]}

@@ -1,0 +1,3 @@
+tools:
+  - { name: get_hold, writes: false }
+  - { name: add_hold_note, writes: true }
