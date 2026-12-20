@@ -5,6 +5,8 @@
 //   any agent, transport or parse failure is a 502, and the backend turns that into an escalate.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 export const RECOMMENDATIONS = ["release", "keep_hold", "escalate"];
 const HOLD_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -68,7 +70,10 @@ export function createServer(opts) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// A ConfigMap mount is a symlink: node reports the resolved path in import.meta.url but the link in argv[1],
+// so compare real paths or the server never starts in the pod.
+const isMain = (() => { try { return fileURLToPath(import.meta.url) === realpathSync(process.argv[1]); } catch { return false; } })();
+if (isMain) {
   const env = process.env;
   const endpoint = env.KAGENT_A2A_ENDPOINT;
   if (!endpoint) { console.error("KAGENT_A2A_ENDPOINT is required"); process.exit(1); }
