@@ -2,3 +2,6 @@ global:
   environment: staging
 telemetry:
   otlpEndpoint: http://otel-collector.foundation-observability:4318
+killSwitch:
+  shared:
+    enabled: true
