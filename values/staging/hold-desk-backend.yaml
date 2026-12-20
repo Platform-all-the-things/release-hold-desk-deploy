@@ -1,2 +1,4 @@
 global:
   environment: staging
+telemetry:
+  otlpEndpoint: http://otel-collector.foundation-observability:4318

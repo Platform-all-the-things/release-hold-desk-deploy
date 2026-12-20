@@ -5,3 +5,5 @@ env:
     value: "8080"
   - name: ENABLE_ADMIN
     value: "false"
+telemetry:
+  otlpEndpoint: http://otel-collector.foundation-observability:4318

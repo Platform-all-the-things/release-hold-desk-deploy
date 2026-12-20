@@ -20,3 +20,5 @@ data:
     litellm_settings:
       drop_params: true
       telemetry: false
+      # Prometheus metrics at /metrics (telemetry contract); the Prometheus chart scrapes LiteLLM through platformApps.
+      callbacks: ["prometheus"]
