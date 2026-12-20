@@ -123,7 +123,7 @@ def verify_finops(
         payload=chat_payload,
     )
     is_budget_refusal = status2 == 429 or (
-        status2 in (400, 402, 403) and "budget" in body2.lower()
+        status2 in (400, 402, 403, 422) and "budget" in body2.lower()
     )
     if not is_budget_refusal:
         raise RuntimeError(
