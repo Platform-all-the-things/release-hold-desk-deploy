@@ -12,6 +12,9 @@ data:
       - model_name: {{ .name | quote }}
         litellm_params:
           model: {{ .model | quote }}
+          {{- with .apiBase }}
+          api_base: {{ . | quote }}
+          {{- end }}
           api_key: os.environ/LLM_API_KEY
       {{- end }}
     litellm_settings:

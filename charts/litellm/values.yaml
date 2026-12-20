@@ -26,7 +26,9 @@ args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
 # Model routes. The "default" route is the one Hold Desk uses (MODEL_ROUTE).
 routes:
   - name: default
-    model: anthropic/claude-sonnet-5-5
+    # Moonshot's API is OpenAI-compatible, so LiteLLM uses the openai/ prefix with Moonshot's base URL.
+    model: openai/kimi-k2.6
+    apiBase: https://api.moonshot.ai/v1
 
 # The provider key lives in a Secret created outside this chart. Nothing is stored in git.
 apiKeySecret:
@@ -44,6 +46,15 @@ env:
         optional: true
   - name: LITELLM_TELEMETRY
     value: "False"
+  # Use the model cost map bundled in the image instead of fetching it from GitHub at startup.
+  - name: LITELLM_LOCAL_MODEL_COST_MAP
+    value: "True"
+  # LiteLLM refuses to start without a master key. Callers (the Hold Desk backend) send it as a bearer token.
+  - name: LITELLM_MASTER_KEY
+    valueFrom:
+      secretKeyRef:
+        name: litellm-master-key
+        key: master-key
 
 podSecurityContext:
   runAsUser: 65534

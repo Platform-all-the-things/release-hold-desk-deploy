@@ -45,8 +45,8 @@ The services find each other by Helm release name inside the `release-hold-desk`
 
 `LLM=1 scripts/install.sh <provider> <tier>` also installs `charts/litellm` (LiteLLM proxy, official non-root image pinned by
 digest, amd64 and arm64) and switches the backend to `AGENT_MODE=llm` with `overlays/llm.yaml`. Model routes are defined in
-the litellm chart values (`routes`); the `default` route points at an Anthropic model and reads the provider key from the
-Secret `litellm-provider-key` (key `api-key`), which you create yourself. Nothing stores a key in git.
+the litellm chart values (`routes`); the `default` route points at Moonshot Kimi (`openai/kimi-k2.6` on `https://api.moonshot.ai/v1`) and reads the provider key from the
+Secret `litellm-provider-key` (key `api-key`), which you create yourself, and the Secret `litellm-master-key` (key `master-key`, must start with `sk-`; LiteLLM v1.108 refuses to start without one, and the backend sends it as its bearer token). Nothing stores a key in git.
 
 Skill prompts come from `release-platform-registry`. `overlays/skill-prompts.yaml` is generated:
 
@@ -56,4 +56,4 @@ python3 scripts/sync_skill_prompts.py ../release-platform-registry
 
 Run it again whenever a skill prompt changes, then commit the result. LiteLLM is optional in the release set: tiers need not list it,
 but if they do the digest must not be a placeholder. The LiteLLM chart has no `helm test` (the image has no shell tools to probe with).
-**Not verified:** a real run of LiteLLM with a provider key; only rendering, schema and policy checks have run.
+**Verified locally:** the LiteLLM image starts with this chart's config under the chart's security settings (see the PR for the test). **Not verified:** a cluster install.

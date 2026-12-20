@@ -10,6 +10,11 @@ env:
   - { name: LITELLM_URL, value: "http://litellm" }
   - { name: MODEL_ROUTE, value: "default" }
   - { name: SKILL_PROMPTS_DIR, value: "/skills" }
+  - name: LITELLM_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: litellm-master-key
+        key: master-key
 extraVolumes:
   - name: skills
     configMap:
