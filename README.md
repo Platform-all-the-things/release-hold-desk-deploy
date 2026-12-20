@@ -57,3 +57,11 @@ python3 scripts/sync_skill_prompts.py ../release-platform-registry
 Run it again whenever a skill prompt changes, then commit the result. LiteLLM is optional in the release set: tiers need not list it,
 but if they do the digest must not be a placeholder. The LiteLLM chart has no `helm test` (the image has no shell tools to probe with).
 **Verified locally:** the LiteLLM image starts with this chart's config under the chart's security settings (see the PR for the test). **Not verified:** a cluster install.
+
+## Telemetry
+
+The services emit traces and metrics per `docs/telemetry-contract.md` in foundation-observability. Staging and production values point
+`telemetry.otlpEndpoint` at `http://otel-collector.foundation-observability:4318`. That address is an assumption from the naming grammar
+(chart `otel-collector` in namespace `foundation-observability`); correct it here if the collector is installed elsewhere. Local leaves it empty.
+The backend pod is annotated for Prometheus scraping; LiteLLM serves `/metrics` with the `prometheus` callback and is scraped through
+`platformApps` on the Prometheus chart (LiteLLM 1.85 and later need a bearer token: set `platformApps[].bearerTokenSecret` there to the Secret `litellm-master-key`).
