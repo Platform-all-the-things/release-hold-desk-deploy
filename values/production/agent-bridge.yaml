@@ -1,0 +1,5 @@
+global:
+  environment: production
+replicaCount: 2
+telemetry:
+  otlpEndpoint: http://otel-collector.foundation-observability:4318

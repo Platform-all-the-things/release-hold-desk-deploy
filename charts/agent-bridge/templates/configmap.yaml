@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-bridge-script
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  bridge.mjs: |
+    {{- .Files.Get "files/bridge.mjs" | nindent 4 }}

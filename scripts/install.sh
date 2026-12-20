@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Install the Hold Desk release set on one cluster, in dependency order, from the charts in GHCR.
 # Usage: [LLM=1] [YES=1] scripts/install.sh <local|gke|aks> <local|staging|production> [adapters-dir]
+# AGENT=kagent also installs the agent bridge and points the backend at it (AGENT_URL); needs kagent with the agents/ manifests applied.
+# Unset AGENT (the default) keeps the rule-based stub, which is also the fallback.
 # LLM=1 also installs LiteLLM and switches the backend to AGENT_MODE=llm (needs Secret litellm-provider-key).
 # Refuses eks (render-and-lint only). Staging and production need a promoted, digest-pinned release set.
 set -euo pipefail
@@ -17,9 +19,14 @@ eval "$(python3 scripts/release_set_env.py "$env")"   # sets REGISTRY, NAMESPACE
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE"
 for svc in $SERVICES; do
   IFS='|' read -r release chart version digest optional runtest <<<"$svc"
-  [ "$optional" = 1 ] && [ "${LLM:-}" != 1 ] && continue
+  case "$release" in
+    litellm) [ "${LLM:-}" = 1 ] || continue ;;
+    agent-bridge) [ "${AGENT:-}" = kagent ] || continue ;;
+    *) [ "$optional" = 1 ] && continue ;;
+  esac
   extra=()
   if [ "${LLM:-}" = 1 ] && [ "$release" = hold-desk-backend ]; then extra=(-f overlays/llm.yaml -f overlays/skill-prompts.yaml); fi
+  if [ "${AGENT:-}" = kagent ] && [ "$release" = hold-desk-backend ]; then extra+=(-f overlays/kagent.yaml); fi
   helm upgrade --install "$release" "$REGISTRY/$chart" --version "$version" -n "$NAMESPACE" \
     -f "$adapters/$provider/values.yaml" -f "values/$env/$release.yaml" "${extra[@]}" \
     --set "image.digest=$digest" --wait --timeout 5m

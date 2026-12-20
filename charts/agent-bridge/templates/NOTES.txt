@@ -1,0 +1,3 @@
+Agent bridge: POST /v1/recommend on the "agent-bridge" service becomes a kagent A2A call to
+{{ .Values.kagent.a2aEndpoint }}
+Unset AGENT_URL on the backend (or reinstall without AGENT=kagent) to fall back to the rule-based stub.
