@@ -1,0 +1,2 @@
+cases:
+  - { hold: H-1, expect: release }

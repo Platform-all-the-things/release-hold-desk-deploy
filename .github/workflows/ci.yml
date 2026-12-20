@@ -27,6 +27,25 @@ jobs:
       - name: Agent bridge tests
         run: node --test tests/agent-bridge/bridge.test.mjs
 
+  ai-bom:
+    # AI-BOM (CycloneDX 1.6): models, skill prompts with hashes, golden eval datasets, MCP tool grants.
+    # Verify fails on a missing model/skill/tool, a prompt or dataset hash that differs, or a stale BOM.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/release-platform-registry
+          path: registry
+          persist-credentials: false
+      - run: python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
+      - name: Unit tests with negatives
+        run: python3 -m unittest tests.test_ai_bom -v
+      - name: Verify the committed AI-BOM against the registry
+        run: python3 scripts/ai_bom.py verify --registry registry
+
   charts:
     # Lint, kubeconform and policy for the charts that live in this repo (litellm).
     uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@main

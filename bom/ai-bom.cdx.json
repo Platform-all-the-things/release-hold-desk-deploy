@@ -1,0 +1,187 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "model:default",
+      "description": "LiteLLM route 'default'. Provider key is a Secret, never part of this document.",
+      "name": "openai/kimi-k2.6",
+      "properties": [
+        {
+          "name": "litellm:route",
+          "value": "default"
+        },
+        {
+          "name": "provider:apiBase",
+          "value": "https://api.moonshot.ai/v1"
+        }
+      ],
+      "type": "machine-learning-model"
+    },
+    {
+      "bom-ref": "prompt:hold-desk-credit",
+      "data": [
+        {
+          "contents": {
+            "properties": [
+              {
+                "name": "maxToolCalls",
+                "value": "8"
+              },
+              {
+                "name": "toolGrant",
+                "value": "add_hold_note,get_customer_credit,get_hold,get_order,list_customer_invoices,list_open_holds"
+              }
+            ]
+          },
+          "name": "credit skill prompt",
+          "type": "source-code"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "28207ddb8d85d8f6542e7cfa85526733c184dd7dc3a0228612a189e318a1130f"
+        }
+      ],
+      "name": "hold-desk-credit prompt",
+      "properties": [
+        {
+          "name": "stage",
+          "value": "credit"
+        }
+      ],
+      "type": "data",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "dataset:hold-desk-credit",
+      "data": [
+        {
+          "name": "credit examples",
+          "type": "dataset"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d35206b13bfd44878fa5d9e84cb1d628b639658e6b66a877b93a78eb0e00cabf"
+        }
+      ],
+      "name": "hold-desk-credit golden eval cases",
+      "type": "data"
+    },
+    {
+      "bom-ref": "prompt:hold-desk-pricing",
+      "data": [
+        {
+          "contents": {
+            "properties": [
+              {
+                "name": "maxToolCalls",
+                "value": "5"
+              },
+              {
+                "name": "toolGrant",
+                "value": "add_hold_note,get_hold,get_order"
+              }
+            ]
+          },
+          "name": "pricing skill prompt",
+          "type": "source-code"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "db4be882d56d1fd2924de36f1e39657a21f52f00c671f398c69f26c321570444"
+        }
+      ],
+      "name": "hold-desk-pricing prompt",
+      "properties": [
+        {
+          "name": "stage",
+          "value": "pricing"
+        }
+      ],
+      "type": "data",
+      "version": "0.1.0"
+    },
+    {
+      "bom-ref": "dataset:hold-desk-pricing",
+      "data": [
+        {
+          "name": "pricing examples",
+          "type": "dataset"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fa8d971ae6bfcc2a095fbb9a475dbd82b119296509a30c111317d20ecf53d4fe"
+        }
+      ],
+      "name": "hold-desk-pricing golden eval cases",
+      "type": "data"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "app:hold-desk",
+      "name": "hold-desk",
+      "type": "application"
+    },
+    "properties": [
+      {
+        "name": "bom:kind",
+        "value": "AI-BOM"
+      }
+    ]
+  },
+  "serialNumber": "urn:uuid:87e0d57d-5906-5bbf-a0ea-1fcdb38edcc1",
+  "services": [
+    {
+      "bom-ref": "service:hold-desk-mcp",
+      "description": "MCP tool server over the mock ERP. It has no release tool by design.",
+      "endpoints": [
+        "http://hold-desk-mcp/mcp"
+      ],
+      "name": "hold-desk-mcp",
+      "properties": [
+        {
+          "name": "tool:add_hold_note",
+          "value": "writes"
+        },
+        {
+          "name": "tool:get_customer_credit",
+          "value": "read"
+        },
+        {
+          "name": "tool:get_hold",
+          "value": "read"
+        },
+        {
+          "name": "tool:get_order",
+          "value": "read"
+        },
+        {
+          "name": "tool:list_customer_invoices",
+          "value": "read"
+        },
+        {
+          "name": "tool:list_open_holds",
+          "value": "read"
+        },
+        {
+          "name": "grant:hold-desk-credit",
+          "value": "add_hold_note,get_customer_credit,get_hold,get_order,list_customer_invoices,list_open_holds"
+        },
+        {
+          "name": "grant:hold-desk-pricing",
+          "value": "add_hold_note,get_hold,get_order"
+        }
+      ]
+    }
+  ],
+  "specVersion": "1.6",
+  "version": 1
+}
