@@ -25,6 +25,13 @@ jobs:
           python3 scripts/check_release_set.py
           python3 -m unittest discover -s tests
 
+  charts:
+    # Lint, kubeconform and policy for the charts that live in this repo (litellm).
+    uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@main
+    with:
+      governance-ref: main
+      kind-install: false
+
   render:
     # Renders each service chart at its repo's main for every cloud and tier.
     # Needs the three service PRs merged first, because those repos' main is empty until then.

@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-config
+  labels:
+    {{- include "platform-service.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    # Model routes. Agents and skills use the route name only; the model behind it changes here.
+    model_list:
+      {{- range .Values.routes }}
+      - model_name: {{ .name | quote }}
+        litellm_params:
+          model: {{ .model | quote }}
+          {{- with .apiBase }}
+          api_base: {{ . | quote }}
+          {{- end }}
+          api_key: os.environ/LLM_API_KEY
+      {{- end }}
+    litellm_settings:
+      drop_params: true
+      telemetry: false

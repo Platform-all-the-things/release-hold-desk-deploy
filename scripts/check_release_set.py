@@ -12,6 +12,7 @@ PLACEHOLDER = "sha256:" + "0" * 64
 def check(rs):
     errs = []
     names = [s["release"] for s in rs["services"]]
+    required = [s["release"] for s in rs["services"] if not s.get("optional")]
     tiers = rs.get("tiers", {})
     for tier in ("local", "staging", "production"):
         if tier not in tiers: errs.append(f"tier {tier} missing"); continue
@@ -20,6 +21,7 @@ def check(rs):
             continue  # not promoted yet
         for n in names:
             e = t.get(n)
+            if not e and n not in required: continue
             if not e: errs.append(f"{tier}: {n} missing"); continue
             if not SEMVER.match(str(e.get("version", ""))): errs.append(f"{tier}/{n}: version must be x.y.z")
             d = str(e.get("digest", ""))

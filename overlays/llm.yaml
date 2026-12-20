@@ -1,0 +1,25 @@
+# Backend overlay for AGENT_MODE=llm: models come from the LiteLLM route "default", prompts from the
+# skill registry (overlays/skill-prompts.yaml, generated). Applied by scripts/install.sh when LLM=1.
+# Helm replaces lists whole, so the full env list is repeated here.
+env:
+  - { name: PORT, value: "8080" }
+  - { name: ERP_URL, value: "http://erp-mock" }
+  - { name: MCP_URL, value: "http://hold-desk-mcp" }
+  - { name: STAGES, value: "credit,pricing" }
+  - { name: AGENT_MODE, value: "llm" }
+  - { name: LITELLM_URL, value: "http://litellm" }
+  - { name: MODEL_ROUTE, value: "default" }
+  - { name: SKILL_PROMPTS_DIR, value: "/skills" }
+  - name: LITELLM_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: litellm-master-key
+        key: master-key
+extraVolumes:
+  - name: skills
+    configMap:
+      name: hold-desk-skills
+extraVolumeMounts:
+  - name: skills
+    mountPath: /skills
+    readOnly: true

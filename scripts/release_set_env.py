@@ -8,7 +8,9 @@ tier = sys.argv[1]
 t = rs["tiers"].get(tier) or {}
 if not t:
     sys.exit(f"tier {tier} has no promoted release set yet")
-svcs = " ".join(f"{s['release']}|{s['chart']}|{t[s['release']]['version']}|{t[s['release']]['digest']}" for s in rs["services"])
+svcs = " ".join(
+    f"{s['release']}|{s['chart']}|{t[s['release']]['version']}|{t[s['release']]['digest']}|{'1' if s.get('optional') else '0'}|{'0' if s.get('test') is False else '1'}"
+    for s in rs["services"] if s["release"] in t)
 print(f"REGISTRY={shlex.quote(rs['chartRegistry'])}")
 print(f"NAMESPACE={shlex.quote(rs["namespace"])}")
 print(f"SERVICES={shlex.quote(svcs)}")
