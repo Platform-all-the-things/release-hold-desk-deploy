@@ -1,0 +1,86 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: release
+    owner: platform-foundation
+    repo: release-hold-desk-deploy
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# Same Node image as the backend (multi-arch index: amd64 and arm64), pinned by digest.
+image:
+  repository: docker.io/library/node
+  tag: "22-alpine"
+  digest: "sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400"
+
+containerPort: 8080
+args: ["/bridge/bridge.mjs"]
+
+# kagent A2A endpoint of the Hold Desk agent: http://<kagent-controller service>:<port>/api/a2a/<namespace>/<agent>/
+kagent:
+  a2aEndpoint: "http://kagent-controller.tooling-agents.svc:8083/api/a2a/release-hold-desk/hold-desk-agent/"
+  stages: "credit,pricing"
+  timeoutMs: 90000
+
+env: []
+
+podSecurityContext:
+  runAsUser: 1000
+  fsGroup: 1000
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 5
+  liveness:
+    httpGet:
+      path: /healthz
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 20
+
+extraVolumes:
+  - name: bridge
+    configMap:
+      name: agent-bridge-script
+extraVolumeMounts:
+  - name: bridge
+    mountPath: /bridge
+    readOnly: true
+
+test:
+  path: /healthz

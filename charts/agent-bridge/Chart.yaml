@@ -1,0 +1,16 @@
+apiVersion: v2
+name: agent-bridge
+description: Translates the Hold Desk agent contract (POST /v1/recommend) into kagent A2A calls, so the backend can use a kagent agent through AGENT_URL with no backend change. Runs a mounted zero-dependency script on the Node image the backend already uses.
+type: application
+version: 0.1.0
+appVersion: "22-alpine"
+home: https://github.com/Platform-all-the-things/release-hold-desk-deploy
+sources:
+  - https://github.com/Platform-all-the-things/release-hold-desk-deploy
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: release
+  org.owner: platform-foundation

@@ -1,0 +1,8 @@
+{{- /* The bridge reads its settings from env; they are added here so values stay readable. */ -}}
+{{- $_ := set .Values "env" (concat (list
+  (dict "name" "KAGENT_A2A_ENDPOINT" "value" .Values.kagent.a2aEndpoint)
+  (dict "name" "STAGES" "value" .Values.kagent.stages)
+  (dict "name" "TIMEOUT_MS" "value" (toString .Values.kagent.timeoutMs))
+  (dict "name" "PORT" "value" (toString .Values.containerPort))
+) .Values.env) -}}
+{{ include "platform-service.deployment" . }}

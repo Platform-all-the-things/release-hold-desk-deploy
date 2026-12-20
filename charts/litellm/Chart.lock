@@ -1,0 +1,6 @@
+dependencies:
+- name: platform-service
+  repository: file://../platform-service
+  version: 0.1.0
+digest: sha256:2ea68750b5d62e9ee247f672654003df81362dfa9ae316b9302bc2bfa4a9178e
+generated: "2026-12-20T13:55:23.484642+08:00"

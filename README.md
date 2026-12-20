@@ -65,3 +65,15 @@ The services emit traces and metrics per `docs/telemetry-contract.md` in foundat
 (chart `otel-collector` in namespace `foundation-observability`); correct it here if the collector is installed elsewhere. Local leaves it empty.
 The backend pod is annotated for Prometheus scraping; LiteLLM serves `/metrics` with the `prometheus` callback and is scraped through
 `platformApps` on the Prometheus chart (LiteLLM 1.85 and later need a bearer token: set `platformApps[].bearerTokenSecret` there to the Secret `litellm-master-key`).
+
+## kagent agent mode (`AGENT=kagent`)
+
+`AGENT=kagent scripts/install.sh <provider> <tier>` also installs `charts/agent-bridge` and applies `overlays/kagent.yaml`, which sets the backend's `AGENT_URL` to the bridge. The backend contract does not change: it still calls `POST /v1/recommend` and a person still approves. The bridge turns that call into a kagent A2A `message/send` to the Hold Desk agent, parses the agent's JSON reply, and answers with a 502 on any failure (the backend then escalates; the bridge never invents a recommendation).
+
+```
+backend --POST /v1/recommend--> agent-bridge --A2A--> kagent agent (agents/hold-desk-agent.yaml) --> hold-desk-mcp --> mock ERP
+```
+
+- **Fallback:** the default install leaves `AGENT_URL` unset, so the rule-based stub answers. Reinstalling without `AGENT=kagent` returns to it.
+- **Agent manifests:** `agents/hold-desk-agent.yaml` (ModelConfig through the LiteLLM route, RemoteMCPServer for `hold-desk-mcp`, AgentTemplate with the skill prompts, Harness, Agent). Apply them with `kubectl apply -f agents/` after kagent is installed from foundation-cluster's `releases/agent-layer`. `scripts/validate_agents.py` checks them offline against the pinned kagent CRDs.
+- **Status, built, not verified:** the bridge and the contract path are unit-tested (`node --test tests/agent-bridge/bridge.test.mjs`) and were exercised end to end from the backend's `httpAgent` against a fake kagent. The agent itself has **not run**: kagent 1.0 and later run every Agent through a Harness and every Harness requires Agent Substrate (Kubernetes 1.36+, node kernel 6.7+), so it needs a Substrate-capable cluster. See foundation-cluster `spikes/d15-agent-suite/NOTES.md`.

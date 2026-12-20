@@ -1,0 +1,10 @@
+# Backend overlay for AGENT=kagent: recommendations come from a kagent agent through the agent bridge
+# (AGENT_URL, contract POST /v1/recommend). Applied by scripts/install.sh when AGENT=kagent.
+# Without this overlay AGENT_URL is unset and the backend uses its rule-based stub, which is the fallback:
+# reinstall without AGENT=kagent to go back. Helm replaces lists whole, so the full env list is repeated here.
+env:
+  - { name: PORT, value: "8080" }
+  - { name: ERP_URL, value: "http://erp-mock" }
+  - { name: MCP_URL, value: "http://hold-desk-mcp" }
+  - { name: STAGES, value: "credit,pricing" }
+  - { name: AGENT_URL, value: "http://agent-bridge" }
