@@ -104,7 +104,7 @@ def verify_finops(
         )
 
     # 4. Scrape /metrics and assert Prometheus callback metrics are present
-    st_m, metrics_text = http_json(f"{base}/metrics", method="GET")
+    st_m, metrics_text = http_json(f"{base}/metrics", method="GET", headers=master_headers)
     if st_m != 200:
         raise RuntimeError(f"GET /metrics failed: HTTP {st_m}")
     litellm_lines = [
