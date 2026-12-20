@@ -42,7 +42,7 @@ echo "Checking GET /api/holds..."
 HOLDS_JSON="$(curl -fsS -H "x-forwarded-groups: approver" "http://127.0.0.1:${LOCAL_PORT}/api/holds")"
 echo "$HOLDS_JSON" | grep -q '"id"' || { echo "FAIL: /api/holds returned no holds: $HOLDS_JSON" >&2; exit 1; }
 
-FIRST_HOLD_ID="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d if isinstance(d,list) else d.get("holds",[]); print(items[0]["id"])' "$HOLDS_JSON")"
+FIRST_HOLD_ID="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d if isinstance(d,list) else (d.get("items") or d.get("holds") or []); print(items[0]["id"])' "$HOLDS_JSON")"
 echo "Running POST /api/holds/${FIRST_HOLD_ID}/recommend..."
 REC_JSON="$(curl -fsS -X POST \
   -H "content-type: application/json" \
