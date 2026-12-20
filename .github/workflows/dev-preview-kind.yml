@@ -1,0 +1,60 @@
+name: dev-preview-kind
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.3.3
+  PYYAML_VERSION: 6.0.3
+
+jobs:
+  dev-preview:
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/foundation-cluster
+          path: .foundation-cluster
+          sparse-checkout: adapters
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Install PyYAML
+        run: python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
+      - name: Create ephemeral kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: dev-preview
+          config: scripts/kind-preview-config.yaml
+      - name: Deploy dev release set, run smoke test, and verify failing smoke test fails
+        env:
+          CLUSTER_NAME: dev-preview
+          PREVIEW_NS: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'dev-preview' }}
+          ADAPTERS_DIR: .foundation-cluster/adapters
+        run: bash scripts/dev-preview-kind.sh
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods -A || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40 || true
+      - name: Tear down ephemeral kind cluster and local registry
+        if: always()
+        run: |
+          kind delete cluster --name dev-preview || true
+          docker rm -f kind-preview-registry || true
