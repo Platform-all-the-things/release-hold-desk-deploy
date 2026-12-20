@@ -1,0 +1,87 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.3.3
+  KUBECONFORM_VERSION: v0.8.0
+  PYYAML_VERSION: 6.0.3
+
+jobs:
+  release-set:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
+      - run: |
+          python3 scripts/check_release_set.py
+          python3 -m unittest discover -s tests
+
+  render:
+    # Renders each service chart at its repo's main for every cloud and tier.
+    # Needs the three service PRs merged first, because those repos' main is empty until then.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          path: .governance
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/foundation-cluster
+          path: .foundation-cluster
+          sparse-checkout: adapters
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Tools
+        run: |
+          go install "github.com/yannh/kubeconform/cmd/kubeconform@${KUBECONFORM_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
+      - name: Render the release set
+        env:
+          GOVERNANCE_DIR: .governance
+          ADAPTERS: .foundation-cluster/adapters
+        run: scripts/render-set.sh
+
+  forbidden-terms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/governance-org
+          path: .governance
+          persist-credentials: false
+      - name: Forbidden terms, secret scan, licence
+        run: |
+          python3 .governance/lint/forbidden_terms.py .
+          python3 .governance/lint/baseline_scan.py .
+          python3 .governance/lint/check_licence.py .
+
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
+        with:
+          args: -color

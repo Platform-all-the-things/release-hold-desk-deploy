@@ -1,0 +1,7 @@
+global:
+  environment: staging
+env:
+  - name: PORT
+    value: "8080"
+  - name: ENABLE_ADMIN
+    value: "false"
