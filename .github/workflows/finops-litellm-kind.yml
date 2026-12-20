@@ -1,0 +1,34 @@
+name: finops-litellm-kind
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  finops-litellm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: finops-litellm-ci
+      - name: Run LiteLLM FinOps spend caps and Prometheus callback verification on kind
+        run: ./scripts/test-finops-litellm-kind.sh
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n finops-litellm-ci get pods,svc -o wide || true
+          kubectl -n finops-litellm-ci logs deploy/litellm --tail=100 || true
+          kubectl -n finops-litellm-ci logs deploy/litellm-pg --tail=40 || true
+          kubectl -n finops-litellm-ci logs deploy/fake-provider --tail=40 || true
+          kubectl get events -n finops-litellm-ci --sort-by=.lastTimestamp | tail -40 || true

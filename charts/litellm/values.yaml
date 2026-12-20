@@ -30,6 +30,12 @@ routes:
     model: openai/kimi-k2.6
     apiBase: https://api.moonshot.ai/v1
 
+# Optional FinOps virtual-key budgets (requires DATABASE_URL when enabled).
+budgets:
+  enabled: false
+  defaultMaxBudget: 5.0
+  budgetDuration: "1d"
+
 # The provider key lives in a Secret created outside this chart. Nothing is stored in git.
 apiKeySecret:
   name: litellm-provider-key

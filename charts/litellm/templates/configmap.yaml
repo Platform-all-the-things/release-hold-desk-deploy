@@ -16,9 +16,29 @@ data:
           api_base: {{ . | quote }}
           {{- end }}
           api_key: os.environ/LLM_API_KEY
+        {{- if or .inputCostPerToken .outputCostPerToken }}
+        model_info:
+          {{- with .inputCostPerToken }}
+          input_cost_per_token: {{ . }}
+          {{- end }}
+          {{- with .outputCostPerToken }}
+          output_cost_per_token: {{ . }}
+          {{- end }}
+        {{- end }}
       {{- end }}
     litellm_settings:
       drop_params: true
       telemetry: false
       # Prometheus metrics at /metrics (telemetry contract); the Prometheus chart scrapes LiteLLM through platformApps.
       callbacks: ["prometheus"]
+    {{- if and .Values.budgets .Values.budgets.enabled }}
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+      database_url: os.environ/DATABASE_URL
+      {{- with .Values.budgets.defaultMaxBudget }}
+      max_budget: {{ . }}
+      {{- end }}
+      {{- with .Values.budgets.budgetDuration }}
+      budget_duration: {{ . | quote }}
+      {{- end }}
+    {{- end }}
