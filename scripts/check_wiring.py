@@ -11,7 +11,7 @@ for d in docs:
     if d["kind"] != "Deployment": continue
     for c in d["spec"]["template"]["spec"]["containers"]:
         for e in c.get("env", []):
-            if e["name"].endswith("_URL"):
+            if e["name"].endswith("_URL") and "value" in e:  # valueFrom (secret) entries are not wiring
                 host = re.sub(r"^https?://", "", e["value"]).split("/")[0].split(":")[0]
                 if host not in services: bad.append(f"{d['metadata']['name']}: {e['name']}={e['value']} has no matching Service")
 for b in sorted(set(bad)): print("FAIL wiring", b)
