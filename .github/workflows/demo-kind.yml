@@ -35,9 +35,11 @@ jobs:
       - name: UI serves, Grafana answers and has the dashboards, backend is healthy
         run: |
           set -euo pipefail
-          curl -fsS http://127.0.0.1:8081/ | grep -qi "<html"
+          page="$(curl -fsS http://127.0.0.1:8081/)"
+          grep -qi "<html" <<<"$page"
           echo "ok   UI serves HTML"
-          n="$(curl -fsS 'http://127.0.0.1:3000/api/search?type=dash-db' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
+          dashboards="$(curl -fsS 'http://127.0.0.1:3000/api/search?type=dash-db')"
+          n="$(python3 -c 'import json,sys; print(len(json.loads(sys.argv[1])))' "$dashboards")"
           [ "$n" -ge 10 ] || { echo "FAIL expected at least 10 dashboards, found $n"; exit 1; }
           echo "ok   Grafana lists $n dashboards"
           kubectl -n release-hold-desk get deploy -o wide
