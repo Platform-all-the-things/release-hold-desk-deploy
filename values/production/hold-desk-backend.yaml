@@ -6,3 +6,9 @@ telemetry:
 killSwitch:
   shared:
     enabled: true
+authz:
+  gatewaySecret:
+    existingSecret: hold-desk-gateway
+audit:
+  database:
+    existingSecret: hold-desk-audit-db
