@@ -20,6 +20,17 @@ backend until kagent is installed; the frontend is not included yet).
 | `scripts/install.sh` | Installs the set on a cluster in dependency order, with `helm test` after each service. Refuses EKS. `LLM=1` adds LiteLLM and llm mode |
 | `charts/litellm`, `overlays/` | LiteLLM proxy chart, backend llm-mode overlay, generated skill prompts |
 
+## One-command demo (kind)
+
+```
+scripts/demo-up-kind.sh      # builds the 4 service images locally, installs services + observability on kind
+scripts/demo-down-kind.sh    # removes it
+```
+
+Needs docker, kind, kubectl, helm 4.x, git and python3. It prints the Hold Desk UI (http://127.0.0.1:8081) and Grafana
+(http://127.0.0.1:3000, anonymous viewer, 10 dashboards) URLs. Images come from each repo's main branch into a local registry; nothing is published.
+CI job `demo-kind` runs it end to end.
+
 ## Path to production
 
 `local` (kind) -> `staging` -> `production`. Each step is a pull request that edits `releases/hold-desk.yaml`:
