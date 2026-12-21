@@ -1,0 +1,53 @@
+name: demo-kind
+
+on:
+  pull_request:
+    paths:
+      - scripts/demo-up-kind.sh
+      - scripts/demo-down-kind.sh
+      - scripts/kind-preview-config.yaml
+      - .github/workflows/demo-kind.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.3.3
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: hold-desk-demo
+          config: scripts/kind-preview-config.yaml
+      - name: Bring up the demo (UI, services, observability)
+        run: bash scripts/demo-up-kind.sh
+      - name: UI serves, Grafana answers and has the dashboards, backend is healthy
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:8081/ | grep -qi "<html"
+          echo "ok   UI serves HTML"
+          n="$(curl -fsS 'http://127.0.0.1:3000/api/search?type=dash-db' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
+          [ "$n" -ge 10 ] || { echo "FAIL expected at least 10 dashboards, found $n"; exit 1; }
+          echo "ok   Grafana lists $n dashboards"
+          kubectl -n release-hold-desk get deploy -o wide
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40 || true
+          kubectl -n release-hold-desk logs deploy/hold-desk-backend --tail=60 || true
+          kubectl -n foundation-observability logs deploy/grafana --tail=60 || true
+      - name: Tear down
+        if: always()
+        run: bash scripts/demo-down-kind.sh
