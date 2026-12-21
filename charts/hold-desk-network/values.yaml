@@ -45,7 +45,7 @@ kagent:                        # the bridge calls the kagent controller (AGENT=k
   port: 8083
 
 # Egress to the internet, per service. Empty (default) means none. A model provider is reached only by LiteLLM, and only at the
-# CIDRs listed here; private ranges are always excluded. The data-region rule (policy/data-region.yaml) decides which provider is allowed.
+# CIDRs listed here; private and reserved ranges are refused at render time. The data-region rule (policy/data-region.yaml) decides which provider is allowed.
 externalEgress:
   litellm:
     cidrs: []

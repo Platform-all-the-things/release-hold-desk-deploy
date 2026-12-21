@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["global", "services"],
+  "properties": {
+    "global": {
+      "type": "object",
+      "properties": {
+        "cloud": {"type": "object", "properties": {"provider": {"type": "string", "enum": ["", "local", "gke", "aks", "eks"]}, "region": {"type": "string"}}},
+        "environment": {"type": "string", "enum": ["", "local", "staging", "production"]},
+        "org": {"type": "object", "required": ["profile", "owner", "repo"], "properties": {"profile": {"type": "string", "enum": ["release", "foundation", "tooling", "governance", "sandbox"]}, "owner": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "repo": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}}
+      }
+    },
+    "services": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 65535}},
+    "flows": {"type": "array", "items": {"type": "object", "required": ["from", "to"], "properties": {"from": {"type": "string"}, "to": {"type": "string"}}, "additionalProperties": false}},
+    "externalEgress": {
+      "type": "object",
+      "additionalProperties": {"type": "object", "properties": {"cidrs": {"type": "array", "items": {"type": "string", "pattern": "^[0-9]{1,3}(\\.[0-9]{1,3}){3}/([89]|[12][0-9]|3[0-2])$"}}, "ports": {"type": "array", "items": {"type": "integer"}}}}
+    }
+  }
+}

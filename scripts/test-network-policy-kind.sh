@@ -55,6 +55,8 @@ pass "no external egress by default"
 kubectl exec -n "$NS" hold-desk-backend -- nslookup kubernetes.default.svc.cluster.local >/dev/null 2>&1 || die "DNS broken by the policies"
 pass "DNS still resolves"
 helm template hdn charts/hold-desk-network -n "$NS" --set 'externalEgress.litellm.cidrs[0]=1.1.1.0/24' | grep -q "litellm-external-egress" || die "CIDR egress policy not rendered"
+helm template hdn charts/hold-desk-network -n "$NS" --set 'externalEgress.litellm.cidrs[0]=10.1.0.0/16' >/dev/null 2>&1 && die "a private CIDR was accepted for external egress"
+pass "private CIDRs are refused"
 helm upgrade hdn charts/hold-desk-network -n "$NS" --set 'externalEgress.litellm.cidrs[0]=1.1.1.0/24' >/dev/null
 sleep 10
 internet litellm || die "litellm cannot reach its listed CIDR"
