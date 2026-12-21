@@ -23,6 +23,7 @@ jobs:
       - run: python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
       - run: |
           python3 scripts/check_release_set.py
+          python3 scripts/check_data_region.py
           python3 -m unittest discover -s tests
       - name: Agent bridge tests
         run: node --test tests/agent-bridge/bridge.test.mjs

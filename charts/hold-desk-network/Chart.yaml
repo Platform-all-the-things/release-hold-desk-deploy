@@ -1,0 +1,12 @@
+apiVersion: v2
+name: hold-desk-network
+description: NetworkPolicies for the Hold Desk namespace. Default deny both ways, DNS, then only the flows the services need (gateway to backend, backend to ERP/MCP/LiteLLM/bridge/database, metrics scrape, telemetry). External egress is off unless CIDRs are listed.
+type: application
+version: 0.1.0
+appVersion: "1"
+home: https://github.com/Platform-all-the-things/release-hold-desk-deploy
+sources:
+  - https://github.com/Platform-all-the-things/release-hold-desk-deploy
+annotations:
+  org.profile: release
+  org.owner: platform-foundation
