@@ -1,0 +1,52 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+  environment: ""
+  org:
+    profile: release
+    owner: platform-foundation
+    repo: release-hold-desk-deploy
+
+# Pods are matched on app.kubernetes.io/instance (the Helm release name). Ports are container ports, not Service ports.
+services:
+  erp-mock: 8080
+  hold-desk-mcp: 8080
+  hold-desk-backend: 8080
+  litellm: 4000
+  agent-bridge: 8080
+
+# Flows inside the namespace: from -> to. Everything not listed is denied.
+flows:
+  - { from: hold-desk-backend, to: erp-mock }
+  - { from: hold-desk-backend, to: hold-desk-mcp }
+  - { from: hold-desk-mcp, to: erp-mock }
+  - { from: hold-desk-backend, to: litellm }
+  - { from: hold-desk-backend, to: agent-bridge }
+
+# Namespaces outside this one that may call in or be called.
+gateway:                       # the agent gateway (SSO) is the only way in to the backend
+  namespace: tooling-agents
+  to: hold-desk-backend
+metrics:                       # Prometheus scrapes every service's metrics port
+  namespace: foundation-observability
+telemetry:                     # OTLP from every service
+  namespace: foundation-observability
+  port: 4318
+database:                      # shared PostgreSQL for the audit trail (backend only)
+  enabled: true
+  namespace: shared-postgres
+  from: hold-desk-backend
+  port: 5432
+kagent:                        # the bridge calls the kagent controller (AGENT=kagent)
+  enabled: true
+  namespace: tooling-agents
+  from: agent-bridge
+  port: 8083
+
+# Egress to the internet, per service. Empty (default) means none. A model provider is reached only by LiteLLM, and only at the
+# CIDRs listed here; private ranges are always excluded. The data-region rule (policy/data-region.yaml) decides which provider is allowed.
+externalEgress:
+  litellm:
+    cidrs: []
+    ports: [443]

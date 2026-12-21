@@ -12,11 +12,14 @@ adapters="${3:-${ADAPTERS:-../foundation-cluster/adapters}}"
 [ "$provider" = eks ] && { echo "eks is render-and-lint only; nothing is installed there"; exit 2; }
 [ -f "$adapters/$provider/values.yaml" ] || { echo "no adapter values at $adapters/$provider/values.yaml"; exit 2; }
 python3 scripts/check_release_set.py
+# Data-region rule: with LLM=1 outside local, the model endpoint must be approved for that tier and region (policy/data-region.yaml).
+if [ "${LLM:-}" = 1 ] && [ "$env" != local ]; then python3 scripts/check_data_region.py --all || exit 1; fi
 ctx="$(kubectl config current-context)"
 echo "Installing tier '$env' on provider '$provider' into context '$ctx'"
 [ "${YES:-}" = 1 ] || { read -r -p "Continue? [y/N] " a; [ "$a" = y ] || exit 1; }
 eval "$(python3 scripts/release_set_env.py "$env")"   # sets REGISTRY, NAMESPACE, SERVICES
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE"
+helm upgrade --install hold-desk-network charts/hold-desk-network -n "$NAMESPACE" -f "$adapters/$provider/values.yaml" --wait
 for svc in $SERVICES; do
   IFS='|' read -r release chart version digest optional runtest <<<"$svc"
   case "$release" in

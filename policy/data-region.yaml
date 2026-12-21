@@ -1,0 +1,9 @@
+# Data-region rule for the model provider. Order data (hold, customer and amounts) is sent to the model, so staging and production
+# may only use a provider endpoint that is listed here for that tier AND processes data in an allowed region.
+# local is unrestricted (demo data only). allowedRegions comes from the client's compliance profile; empty = nothing is allowed.
+# `region` is what the operator has verified with the provider; "unverified" is never allowed.
+allowedRegions: []
+endpoints:
+  api.moonshot.ai:
+    region: unverified
+    tiers: [local]

@@ -35,6 +35,8 @@ while IFS='|' read -r release chart repo local; do
     if [ "$release" = hold-desk-backend ]; then render_one "${release}-kagent" "$dir" "$release" "$p" "$t" -f overlays/kagent.yaml; fi
   done; done
 done < <(python3 -c 'import yaml;[print("|".join((s["release"],s["chart"],s["repo"],"1" if s.get("local") else "0"))) for s in yaml.safe_load(open("releases/hold-desk.yaml"))["services"]]')
+# The namespace NetworkPolicies (default deny plus the listed flows).
+for p in $PROVIDERS; do for t in local staging production; do render_one hold-desk-network charts/hold-desk-network hold-desk-network "$p" "$t"; done; done
 # Cross-service wiring: every service URL env var must point at a release in this set.
 python3 scripts/check_wiring.py "$out" || fail=1
 echo "render-set: $([ $fail = 0 ] && echo ok || echo FAIL)"; exit $fail

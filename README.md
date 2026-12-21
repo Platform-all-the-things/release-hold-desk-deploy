@@ -88,3 +88,9 @@ backend --POST /v1/recommend--> agent-bridge --A2A--> kagent agent (agents/hold-
 - **Fallback:** the default install leaves `AGENT_URL` unset, so the rule-based stub answers. Reinstalling without `AGENT=kagent` returns to it.
 - **Agent manifests:** `agents/hold-desk-agent.yaml` (ModelConfig through the LiteLLM route, RemoteMCPServer for `hold-desk-mcp`, AgentTemplate with the skill prompts, Harness, Agent). Apply them with `kubectl apply -f agents/` after kagent is installed from foundation-cluster's `releases/agent-layer`. `scripts/validate_agents.py` checks them offline against the pinned kagent CRDs.
 - **Status, built, not verified:** the bridge and the contract path are unit-tested (`node --test tests/agent-bridge/bridge.test.mjs`) and were exercised end to end from the backend's `httpAgent` against a fake kagent. The agent itself has **not run**: kagent 1.0 and later run every Agent through a Harness and every Harness requires Agent Substrate (Kubernetes 1.36+, node kernel 6.7+), so it needs a Substrate-capable cluster. See foundation-cluster `spikes/d15-agent-suite/NOTES.md`.
+
+## Network policy and data region
+
+`charts/hold-desk-network` (installed by `scripts/install.sh` before the services) puts the namespace under default deny and lets through only the listed flows: gateway to backend, backend to ERP, MCP, LiteLLM, bridge and the audit database, MCP to ERP, Prometheus scrapes and OTLP out. No service reaches the internet unless `externalEgress.<service>.cidrs` lists a CIDR. `scripts/test-network-policy-kind.sh` proves it on kind, including the refusals.
+
+`policy/data-region.yaml` is the data-region rule for the model provider: in staging and production a LiteLLM route must point at an endpoint approved for that tier whose verified region is in `allowedRegions` (empty by default, so nothing is allowed until a client profile fills it). `scripts/check_data_region.py` runs in CI and in `install.sh` when `LLM=1`.

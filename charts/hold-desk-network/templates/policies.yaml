@@ -1,0 +1,178 @@
+{{- $ns := .Release.Namespace -}}
+{{- $svc := .Values.services -}}
+{{- define "hdn.labels" -}}
+app.kubernetes.io/part-of: platform-all-the-things
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+{{- define "hdn.sel" -}}
+matchLabels:
+  app.kubernetes.io/instance: {{ . }}
+{{- end -}}
+{{- define "hdn.nssel" -}}
+namespaceSelector:
+  matchLabels:
+    kubernetes.io/metadata.name: {{ . }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels: {{- include "hdn.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  labels: {{- include "hdn.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+{{- range .Values.flows }}
+{{- if not (hasKey $svc .from) }}{{ fail (printf "flow from unknown service %q" .from) }}{{ end }}
+{{- if not (hasKey $svc .to) }}{{ fail (printf "flow to unknown service %q" .to) }}{{ end }}
+{{- $port := index $svc .to }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .from }}-to-{{ .to }}
+  labels: {{- include "hdn.labels" $ | nindent 4 }}
+spec:
+  podSelector: {{- include "hdn.sel" .to | nindent 4 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {{- include "hdn.sel" .from | nindent 12 }}
+      ports: [{protocol: TCP, port: {{ $port }}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .from }}-to-{{ .to }}-egress
+  labels: {{- include "hdn.labels" $ | nindent 4 }}
+spec:
+  podSelector: {{- include "hdn.sel" .from | nindent 4 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {{- include "hdn.sel" .to | nindent 12 }}
+      ports: [{protocol: TCP, port: {{ $port }}}]
+{{- end }}
+{{- with .Values.gateway }}
+{{- if not (hasKey $svc .to) }}{{ fail (printf "gateway target %q is not a service" .to) }}{{ end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-to-{{ .to }}
+  labels: {{- include "hdn.labels" $ | nindent 4 }}
+spec:
+  podSelector: {{- include "hdn.sel" .to | nindent 4 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - {{- include "hdn.nssel" .namespace | nindent 10 }}
+      ports: [{protocol: TCP, port: {{ index $svc .to }}}]
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metrics-scrape
+  labels: {{- include "hdn.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - {{- include "hdn.nssel" .Values.metrics.namespace | nindent 10 }}
+      ports:
+{{- range $name, $port := $svc }}
+        - {protocol: TCP, port: {{ $port }}}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: telemetry-egress
+  labels: {{- include "hdn.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - {{- include "hdn.nssel" .Values.telemetry.namespace | nindent 10 }}
+      ports: [{protocol: TCP, port: {{ .Values.telemetry.port }}}]
+{{- with .Values.database }}
+{{- if .enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .from }}-to-database
+  labels: {{- include "hdn.labels" $ | nindent 4 }}
+spec:
+  podSelector: {{- include "hdn.sel" .from | nindent 4 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - {{- include "hdn.nssel" .namespace | nindent 10 }}
+      ports: [{protocol: TCP, port: {{ .port }}}]
+{{- end }}
+{{- end }}
+{{- with .Values.kagent }}
+{{- if .enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .from }}-to-kagent
+  labels: {{- include "hdn.labels" $ | nindent 4 }}
+spec:
+  podSelector: {{- include "hdn.sel" .from | nindent 4 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - {{- include "hdn.nssel" .namespace | nindent 10 }}
+      ports: [{protocol: TCP, port: {{ .port }}}]
+{{- end }}
+{{- end }}
+{{- range $name, $e := .Values.externalEgress }}
+{{- if $e.cidrs }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-external-egress
+  labels: {{- include "hdn.labels" $ | nindent 4 }}
+spec:
+  podSelector: {{- include "hdn.sel" $name | nindent 4 }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+{{- range $e.cidrs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+            except: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
+{{- end }}
+      ports:
+{{- range $e.ports }}
+        - {protocol: TCP, port: {{ . }}}
+{{- end }}
+{{- end }}
+{{- end }}
