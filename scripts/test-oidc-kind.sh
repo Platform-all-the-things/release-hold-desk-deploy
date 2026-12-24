@@ -63,7 +63,10 @@ pass "approver token: upstream sees user approver1@example.invalid and groups ap
 out=$(x curl -s -H "Authorization: Bearer $C" -H 'x-forwarded-groups: approver' -H 'x-forwarded-user: boss@example.invalid' "$P/x")
 echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["x-forwarded-groups"]=="clerk", d; assert d["x-forwarded-user"]=="clerk1@example.invalid", d' || die "client headers widened the identity: $out"
 pass "clerk token with forged approver headers: upstream still sees clerk"
-bad="${A%?}X"
+# Change the FIRST character of the signature. The last character of a base64url RS256 signature carries four padding bits, so
+# replacing it can leave the decoded signature unchanged and the token valid (about 1 run in 16 failed on that).
+sig="${A##*.}"; first="${sig:0:1}"; swap=A; [ "$first" = A ] && swap=B
+bad="${A%.*}.${swap}${sig:1}"
 [ "$(code -H "Authorization: Bearer $bad" "$P/x")" != 200 ] || die "tampered token accepted"
 [ "$(code -H "Authorization: Bearer not-a-token" "$P/x")" != 200 ] || die "garbage token accepted"
 pass "tampered and garbage tokens are refused"
