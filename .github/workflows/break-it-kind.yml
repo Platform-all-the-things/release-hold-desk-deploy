@@ -1,0 +1,69 @@
+name: break-it-kind
+
+# Failure drill on a real Kubernetes cluster: kills the database, the model gateway and a backend pod mid-approval and checks what
+# the caller saw, whether the alerts fired and whether the audit chain survived. Not a required check: it runs when its own files
+# change, by hand, and every night, so it costs no minutes on ordinary pull requests.
+on:
+  pull_request:
+    paths:
+      - scripts/break-it/**
+      - .github/workflows/break-it-kind.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.3.3
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: hold-desk-demo
+          config: scripts/kind-preview-config.yaml
+      - name: Bring up the demo (UI, services, observability)
+        run: bash scripts/demo-up-kind.sh
+      # The backend under test: the current main of the backend repository.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Platform-all-the-things/release-hold-desk-backend
+          ref: main
+          path: backend-under-test
+          persist-credentials: false
+      - name: Add PostgreSQL and the mock model gateway, reinstall the backend
+        run: BACKEND_SRC="$PWD/backend-under-test" bash scripts/break-it/setup.sh
+      - name: Run the three scenarios
+        run: bash scripts/break-it/run.sh all 2>&1 | tee break-it.log
+      - name: Check the results
+        run: |
+          set -euo pipefail
+          fail=0
+          need() { if grep -Eq "$2" break-it.log; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+          need "approval refused with an error code while the database is down" 'approve while down -> HTTP (5[0-9][0-9])'
+          need "approval works after the database returns" 'approve retry succeeded after DB back'
+          need "audit chain verifies in every scenario (3 times)" 'audit: ok=True'
+          [ "$(grep -c 'audit: ok=True' break-it.log)" -ge 3 ] || { echo "FAIL audit chain not intact in all three scenarios"; fail=1; }
+          ! grep -E 'audit: ok=(False|None)' break-it.log || { echo "FAIL audit chain broken"; fail=1; }
+          need "backend came back after the pod kill" 'backend ready again after [0-9]+ ms'
+          exit $fail
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -40 || true
+          kubectl -n release-hold-desk logs deploy/hold-desk-backend --tail=80 || true
+      - name: Tear down
+        if: always()
+        run: bash scripts/demo-down-kind.sh

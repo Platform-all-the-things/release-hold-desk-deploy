@@ -1,0 +1,11 @@
+# Backend values for the break-it test: shared PostgreSQL audit store, caller role for the local demo, no gateway groups.
+# Combined with overlays/llm.yaml and overlays/skill-prompts.yaml so the model path is on.
+global:
+  environment: local
+defaultUserRole: approver
+authz:
+  mode: "off"
+audit:
+  database:
+    existingSecret: hold-desk-audit-db
+    key: database-url
