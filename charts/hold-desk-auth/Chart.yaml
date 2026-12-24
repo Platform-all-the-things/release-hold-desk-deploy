@@ -1,0 +1,17 @@
+apiVersion: v2
+name: hold-desk-auth
+description: Sign-in for Hold Desk with standard OpenID Connect. An oauth2-proxy in front of the backend checks the person (browser login or bearer token) against any OIDC provider and passes only the verified user and groups on, replacing whatever the caller sent.
+type: application
+version: 0.1.1
+appVersion: "v7.15.6"
+home: https://github.com/Platform-all-the-things/release-hold-desk-deploy
+sources:
+  - https://github.com/Platform-all-the-things/release-hold-desk-deploy
+  - https://github.com/oauth2-proxy/oauth2-proxy
+dependencies:
+  - name: platform-service
+    version: 0.1.0
+    repository: file://../platform-service
+annotations:
+  org.profile: release
+  org.owner: platform-foundation

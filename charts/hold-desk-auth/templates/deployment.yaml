@@ -1,0 +1,31 @@
+{{- $o := .Values.oidc -}}
+{{- $_ := required "oidc.issuerUrl is required" $o.issuerUrl -}}
+{{- $_ := required "oidc.redirectUrl is required" $o.redirectUrl -}}
+{{- $_ := required "oidc.clientSecret.existingSecret is required (the client secret is never stored in values)" $o.clientSecret.existingSecret -}}
+{{- $_ := required "oidc.cookieSecret.existingSecret is required" $o.cookieSecret.existingSecret -}}
+{{- $_ := required "upstream is required" .Values.upstream -}}
+{{- if and (not $o.cookieSecure) (ne .Values.global.environment "local") -}}{{- fail "oidc.cookieSecure=false is for the local environment only" -}}{{- end -}}
+{{- if and (hasPrefix "http://" $o.issuerUrl) (ne .Values.global.environment "local") -}}{{- fail "oidc.issuerUrl must be https outside local" -}}{{- end -}}
+{{- $args := list
+  "--provider=oidc"
+  (printf "--oidc-issuer-url=%s" $o.issuerUrl)
+  (printf "--client-id=%s" $o.clientId)
+  (printf "--redirect-url=%s" $o.redirectUrl)
+  (printf "--upstream=%s" .Values.upstream)
+  (printf "--http-address=0.0.0.0:%d" (int .Values.containerPort))
+  (printf "--oidc-groups-claim=%s" $o.groupsClaim)
+  (printf "--email-domain=%s" $o.emailDomains)
+  (printf "--cookie-secure=%t" $o.cookieSecure)
+  "--skip-jwt-bearer-tokens=true"
+  "--prefer-email-to-user=true"
+  "--pass-user-headers=true"
+  "--pass-authorization-header=false"
+  "--pass-access-token=false"
+  "--skip-provider-button=true"
+  "--code-challenge-method=S256"
+  "--insecure-oidc-allow-unverified-email=false" -}}
+{{- $_ := set .Values "args" $args -}}
+{{- $_ := set .Values "env" (list
+  (dict "name" "OAUTH2_PROXY_CLIENT_SECRET" "valueFrom" (dict "secretKeyRef" (dict "name" $o.clientSecret.existingSecret "key" $o.clientSecret.key)))
+  (dict "name" "OAUTH2_PROXY_COOKIE_SECRET" "valueFrom" (dict "secretKeyRef" (dict "name" $o.cookieSecret.existingSecret "key" $o.cookieSecret.key)))) -}}
+{{ include "platform-service.deployment" . }}
