@@ -43,7 +43,7 @@ kubectl -n "$NS" rollout status deploy/keycloak --timeout=420s
 kubectl -n "$NS" wait --for=condition=Ready pod/hold-desk-backend pod/client --timeout=180s
 
 (cd charts/hold-desk-auth && helm dependency build >/dev/null)
-helm install auth charts/hold-desk-auth -n "$NS" -f charts/hold-desk-auth/values-local.yaml --set fullnameOverride=hold-desk-auth --wait --timeout 240s
+helm install auth charts/hold-desk-auth -n "$NS" -f charts/hold-desk-auth/values-local.yaml --set fullnameOverride=hold-desk-auth --set global.cloud.provider=local --set global.cloud.region=local --wait --timeout 240s
 kubectl -n "$NS" exec -i client -- sh -c 'cat > /tmp/login-flow.sh' < tests/oidc/login-flow.sh
 P=http://hold-desk-auth
 x() { kubectl exec -n "$NS" client -- "$@"; }
