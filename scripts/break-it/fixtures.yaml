@@ -1,0 +1,95 @@
+# Local-only stand-ins for the break-it test: PostgreSQL (audit store) and a fake OpenAI-compatible model gateway named
+# "litellm" so the backend's LITELLM_URL works unchanged. Applied by run.sh; never installed outside kind.
+apiVersion: v1
+kind: Secret
+metadata: { name: hold-desk-audit-db }
+stringData:
+  database-url: postgresql://holddesk:holddesk-local@audit-db:5432/audit
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: litellm-master-key }
+stringData:
+  master-key: sk-local-break-it
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: audit-db-data }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-db }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-db } }
+  template:
+    metadata: { labels: { app: audit-db } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 70, runAsGroup: 70, fsGroup: 70, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:16-alpine
+          env:
+            - { name: POSTGRES_USER, value: holddesk }
+            - { name: POSTGRES_PASSWORD, value: holddesk-local }
+            - { name: POSTGRES_DB, value: audit }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ name: pg, containerPort: 5432 }]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          readinessProbe: { exec: { command: [pg_isready, -U, holddesk, -d, audit] }, periodSeconds: 3 }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: audit-db-data } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-db }
+spec:
+  selector: { app: audit-db }
+  ports: [{ name: pg, port: 5432, targetPort: pg }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: llm-mock-script }
+data:
+  server.mjs: |
+    import { createServer } from "node:http";
+    const delay = Number(process.env.DELAY_MS || 300);
+    createServer(async (req, res) => {
+      if (req.url === "/healthz") { res.end("ok"); return; }
+      for await (const _ of req) { /* drain */ }
+      await new Promise((r) => setTimeout(r, delay));
+      const content = JSON.stringify({ recommendation: "release", rationale: "Mock model: within policy.", evidence: [] });
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content } }] }));
+    }).listen(4000);
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: litellm }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: litellm } }
+  template:
+    metadata: { labels: { app: litellm } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: mock
+          image: docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+          command: [node, /app/server.mjs]
+          ports: [{ name: http, containerPort: 4000 }]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] }, readOnlyRootFilesystem: true }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 3 }
+          volumeMounts: [{ name: script, mountPath: /app }]
+      volumes: [{ name: script, configMap: { name: llm-mock-script } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: litellm }
+spec:
+  selector: { app: litellm }
+  ports: [{ name: http, port: 80, targetPort: http }]
