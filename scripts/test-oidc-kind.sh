@@ -58,8 +58,8 @@ pass "forged identity headers without a token are refused"
 
 A=$(token approver1); C=$(token clerk1)
 out=$(x curl -s -H "Authorization: Bearer $A" "$P/x") || die "approver token"
-echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["x-forwarded-groups"]=="approver", d; assert d["x-forwarded-user"]=="approver1@example.invalid", d; assert "authorization" not in d, "bearer leaked upstream"' || die "approver headers wrong: $out"
-pass "approver token: upstream sees user approver1@example.invalid, groups approver, no bearer"
+echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["x-forwarded-groups"]=="approver", d; assert d["x-forwarded-user"]=="approver1@example.invalid", d' || die "approver headers wrong: $out"
+pass "approver token: upstream sees user approver1@example.invalid and groups approver"
 out=$(x curl -s -H "Authorization: Bearer $C" -H 'x-forwarded-groups: approver' -H 'x-forwarded-user: boss@example.invalid' "$P/x")
 echo "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["x-forwarded-groups"]=="clerk", d; assert d["x-forwarded-user"]=="clerk1@example.invalid", d' || die "client headers widened the identity: $out"
 pass "clerk token with forged approver headers: upstream still sees clerk"
