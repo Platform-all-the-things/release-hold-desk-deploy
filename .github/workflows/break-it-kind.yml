@@ -35,12 +35,11 @@ jobs:
           config: scripts/kind-preview-config.yaml
       - name: Bring up the demo (UI, services, observability)
         run: bash scripts/demo-up-kind.sh
-      # The backend under test: main normally. Until backend PR 31 (a dropped database connection must not kill the backend) is
-      # merged, this runs its branch.
+      # The backend under test: the current main of the backend repository.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/release-hold-desk-backend
-          ref: fix/db-outage-and-failure-drill
+          ref: main
           path: backend-under-test
           persist-credentials: false
       - name: Add PostgreSQL and the mock model gateway, reinstall the backend
