@@ -14,10 +14,10 @@ services:
   - { release: agent-bridge,      chart: agent-bridge,      repo: release-hold-desk-deploy, local: true, optional: true }
 tiers:
   local:
-    erp-mock:          { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
-    hold-desk-mcp:     { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
-    hold-desk-backend: { version: 0.1.0, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
-    litellm:           { version: 0.1.0, digest: "sha256:6513f49a1a812bcc665426b5ffeecb05abf273b88f8490977199cdb0fbd7a896" }
-    agent-bridge:      { version: 0.1.0, digest: "sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400" }
+    erp-mock:          { version: 0.1.1, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    hold-desk-mcp:     { version: 0.1.1, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    hold-desk-backend: { version: 0.1.1, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    litellm:           { version: 0.1.1, digest: "sha256:6513f49a1a812bcc665426b5ffeecb05abf273b88f8490977199cdb0fbd7a896" }
+    agent-bridge:      { version: 0.1.1, digest: "sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400" }
   staging: {}      # filled by the first promotion PR once images are published
   production: {}   # must equal staging after promotion

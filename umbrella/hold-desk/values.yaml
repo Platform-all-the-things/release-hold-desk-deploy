@@ -1,0 +1,22 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+  environment: ""
+  org:
+    profile: release
+    owner: platform-foundation
+    repo: release-hold-desk-deploy
+
+# Optional parts. Off by default.
+litellm:
+  enabled: false
+agent-bridge:
+  enabled: false
+
+# Per-service settings go under the service's chart name. The tier values files (values-<tier>.yaml) are generated from
+# values/<tier>/<service>.yaml and the release set by scripts/build_umbrella.py; do not edit them by hand.
+erp-mock: {}
+hold-desk-mcp: {}
+hold-desk-backend: {}
+hold-desk-network: {}
