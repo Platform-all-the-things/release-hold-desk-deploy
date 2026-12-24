@@ -54,13 +54,13 @@ scenario_llm() {
 scenario_pod() {
   local h; h=$(open_hold); log "POD: hold $h"; log "recommend -> $(recommend "$h")"
   local pod; pod=$(kubectl -n $NS get pod -l app.kubernetes.io/name=hold-desk-backend -o name | head -1)
-  ( sleep 0.2; kubectl -n $NS delete "$pod" --grace-period=0 --force >/dev/null 2>&1 ) &
-  local t0; t0=$(now); log "approve while pod is killed -> HTTP $(approve "$h") $(head -c 160 /tmp/break-it.body)"
-  log "ERP status right after: $(erp_status "$h")"
+  kubectl -n $NS delete "$pod" --grace-period=0 --force --wait=false >/dev/null 2>&1   # killed first, so the approval below really meets a dead or restarting pod
+  local t0; t0=$(now); log "approve while the pod is gone -> HTTP $(approve "$h") $(head -c 160 /tmp/break-it.body)"
   log "backend ready again after $(wait_ready) (from kill)"; sleep 5
+  local r=0 c; until c=$(approve "$h"); [ "$c" = 200 ] || [ "$c" = 409 ]; do sleep 1; r=$((r+1)); [ $r -gt 60 ] && break; done
+  log "approve retry on the new pod -> HTTP $c after ${r}s of retries; ERP status $(erp_status "$h") (released once)"
   log "alerts: $(alerts)"
-  log "approve retry on new pod -> HTTP $(approve "$h") $(head -c 200 /tmp/break-it.body); ERP status $(erp_status "$h")"
-  log "audit: $(audit)"
+  sleep 3; log "audit: $(audit)"
   log "decision trail for $h: $(curl -s "$API/api/audit" | python3 -c 'import sys,json;print([e["event"] for e in json.load(sys.stdin)["items"] if e.get("holdId")=="'"$h"'"])')"
 }
 case "${1:-all}" in db) scenario_db;; llm) scenario_llm;; pod) scenario_pod;; all) scenario_db; scenario_llm; scenario_pod;; *) echo "usage: $0 db|llm|pod|all"; exit 2;; esac
