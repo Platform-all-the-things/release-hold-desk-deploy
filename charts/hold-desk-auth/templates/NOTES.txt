@@ -1,0 +1,3 @@
+Sign-in proxy for {{ .Values.upstream }}. Point the gateway or ingress at this Service instead of the backend.
+The backend must only be reachable through it (see the hold-desk-network chart): the proxy replaces x-forwarded-user and x-forwarded-groups with the verified values.
+A caller's own bearer token is passed on to the upstream unchanged (oauth2-proxy cannot strip it for token logins), so the upstream must never log or forward the Authorization header.

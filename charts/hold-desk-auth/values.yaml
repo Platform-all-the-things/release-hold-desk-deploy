@@ -1,0 +1,85 @@
+global:
+  cloud:
+    provider: ""
+    region: ""
+    nodeSelector: {}
+    tolerations: []
+  environment: ""
+  org:
+    profile: release
+    owner: platform-foundation
+    repo: release-hold-desk-deploy
+
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+
+# oauth2-proxy, multi-arch index (linux/amd64 and linux/arm64) pinned by digest.
+image:
+  repository: quay.io/oauth2-proxy/oauth2-proxy
+  tag: "v7.15.6"
+  digest: "sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048"
+
+containerPort: 4180
+
+# Any OpenID Connect provider. Switching provider is a change to these values only.
+oidc:
+  issuerUrl: ""            # e.g. https://sso.example.org/realms/holddesk (required)
+  clientId: hold-desk
+  groupsClaim: groups      # claim that lists the person's groups (clerk, approver, auditor)
+  emailDomains: "*"
+  redirectUrl: ""          # https://<public host>/oauth2/callback (required)
+  cookieSecure: true       # false is refused outside local
+  # Both Secrets are created outside this chart; nothing secret is stored in git.
+  clientSecret:
+    existingSecret: ""
+    key: client-secret
+  cookieSecret:
+    existingSecret: ""
+    key: cookie-secret     # 32 random bytes (base64 or raw)
+
+# The backend the proxy protects.
+upstream: http://hold-desk-backend
+
+podSecurityContext:
+  runAsUser: 65532
+  fsGroup: 65532
+
+serviceAccount:
+  create: true
+  name: ""
+  automountToken: false
+  cloudIdentity: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  internal: true
+  loadBalancerSourceRanges: []
+
+telemetry:
+  otlpEndpoint: ""
+
+podAnnotations: {}
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+probes:
+  readiness:
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 3
+    periodSeconds: 10
+  liveness:
+    httpGet:
+      path: /ping
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 20

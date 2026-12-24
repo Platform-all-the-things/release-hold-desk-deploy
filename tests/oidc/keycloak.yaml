@@ -1,0 +1,34 @@
+# Local OpenID Connect provider for the kind tests and the local demo: Keycloak in dev mode with the demo realm imported.
+# Demo users (clerk1, approver1, auditor1; password "demo") exist only here. Never deploy this outside a throwaway cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: keycloak, labels: {app.kubernetes.io/name: keycloak}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: keycloak}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: keycloak}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+          args: ["start-dev", "--import-realm"]
+          env:
+            - {name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin}
+            - {name: KC_BOOTSTRAP_ADMIN_PASSWORD, value: admin}
+            - {name: KC_HOSTNAME, value: "http://keycloak:8080"}
+            - {name: KC_HTTP_ENABLED, value: "true"}
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /realms/holddesk, port: http}, initialDelaySeconds: 15, periodSeconds: 5, failureThreshold: 40}
+          resources: {requests: {cpu: 250m, memory: 768Mi}, limits: {memory: 1536Mi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+          volumeMounts: [{name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}]
+      volumes: [{name: realm, configMap: {name: keycloak-realm}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: keycloak}
+spec:
+  selector: {app.kubernetes.io/name: keycloak}
+  ports: [{name: http, port: 8080, targetPort: http}]
