@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           fail=0
-          need() { grep -Eq "$2" break-it.log && echo "ok   $1" || { echo "FAIL $1"; fail=1; }; }
+          need() { if grep -Eq "$2" break-it.log; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
           need "approval refused while the database is down" 'approve while down -> HTTP (5[0-9][0-9]|4[0-9][0-9])'
           need "approval works after the database returns" 'approve retry succeeded after DB back'
           need "audit chain verifies in every scenario (3 times)" 'audit: ok=True'
