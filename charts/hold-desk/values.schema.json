@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "global": {
+      "type": "object",
+      "properties": {
+        "cloud": {"type": "object", "properties": {"provider": {"type": "string", "enum": ["", "local", "gke", "aks", "eks"]}, "region": {"type": "string"}}},
+        "environment": {"type": "string", "enum": ["", "local", "staging", "production"]},
+        "org": {"type": "object", "required": ["profile", "owner", "repo"], "properties": {"profile": {"type": "string", "enum": ["release", "foundation", "tooling", "governance", "sandbox"]}, "owner": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "repo": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}}
+      }
+    },
+    "litellm": {"type": "object", "properties": {"enabled": {"type": "boolean"}}},
+    "agent-bridge": {"type": "object", "properties": {"enabled": {"type": "boolean"}}}
+  }
+}

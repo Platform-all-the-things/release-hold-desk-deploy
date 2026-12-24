@@ -1,0 +1,20 @@
+apiVersion: v2
+name: hold-desk
+description: Umbrella chart for the Hold Desk demo. One install brings up the mock ERP, the MCP tool server, the backend and the namespace network policies from the published (private) charts, at the versions of the release set. LiteLLM and the kagent bridge are off unless enabled.
+type: application
+version: 0.1.1
+appVersion: "0.1.1"
+home: https://github.com/Platform-all-the-things/release-hold-desk-deploy
+sources:
+  - https://github.com/Platform-all-the-things/release-hold-desk-deploy
+# Versions here are checked against releases/hold-desk.yaml by scripts/check_umbrella.py.
+dependencies:
+  - { name: erp-mock,          version: 0.1.1, repository: "oci://ghcr.io/platform-all-the-things/charts" }
+  - { name: hold-desk-mcp,     version: 0.1.1, repository: "oci://ghcr.io/platform-all-the-things/charts" }
+  - { name: hold-desk-backend, version: 0.1.1, repository: "oci://ghcr.io/platform-all-the-things/charts" }
+  - { name: hold-desk-network, version: 0.1.1, repository: "oci://ghcr.io/platform-all-the-things/charts" }
+  - { name: litellm,           version: 0.1.1, repository: "oci://ghcr.io/platform-all-the-things/charts", condition: litellm.enabled }
+  - { name: agent-bridge,      version: 0.1.1, repository: "oci://ghcr.io/platform-all-the-things/charts", condition: agent-bridge.enabled }
+annotations:
+  org.profile: release
+  org.owner: platform-foundation
