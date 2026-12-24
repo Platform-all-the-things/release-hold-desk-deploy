@@ -1,0 +1,2 @@
+Sign-in proxy for {{ .Values.upstream }}. Point the gateway or ingress at this Service instead of the backend.
+The backend must only be reachable through it (see the hold-desk-network chart): the proxy replaces x-forwarded-user and x-forwarded-groups with the verified values.

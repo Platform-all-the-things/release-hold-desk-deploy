@@ -1,0 +1,8 @@
+global:
+  environment: staging
+oidc:
+  # Placeholder: set the real provider in the client config. The chart refuses to render without a Secret for both values.
+  issuerUrl: https://sso.example.invalid/realms/holddesk
+  redirectUrl: https://hold-desk.example.invalid/oauth2/callback
+  clientSecret: {existingSecret: hold-desk-oidc}
+  cookieSecret: {existingSecret: hold-desk-oidc}

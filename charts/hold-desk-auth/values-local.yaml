@@ -1,0 +1,8 @@
+global:
+  environment: local
+oidc:
+  issuerUrl: http://keycloak:8080/realms/holddesk
+  redirectUrl: http://hold-desk-auth/oauth2/callback
+  cookieSecure: false
+  clientSecret: {existingSecret: hold-desk-oidc}
+  cookieSecret: {existingSecret: hold-desk-oidc}
