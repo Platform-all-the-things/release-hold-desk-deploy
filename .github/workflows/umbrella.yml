@@ -14,6 +14,7 @@ env:
 
 jobs:
   umbrella:
+    # The umbrella lives outside charts/ on purpose: the shared chart CI has no registry login (its callers only grant contents: read).
     # Builds the umbrella chart from the published (private) service charts and renders it for every provider.
     runs-on: ubuntu-latest
     steps:
@@ -32,17 +33,17 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: echo "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
       - name: Build dependencies from GHCR
-        run: helm dependency build charts/hold-desk
+        run: helm dependency build umbrella/hold-desk
       - name: Render for every provider (local tier values)
         run: |
           set -euo pipefail
           python3 scripts/build_umbrella.py values local > /tmp/umbrella-local.yaml
           for p in local gke aks eks; do
-            helm template hd charts/hold-desk -n release-hold-desk -f /tmp/umbrella-local.yaml > /tmp/out-$p.yaml
+            helm template hd umbrella/hold-desk -n release-hold-desk -f /tmp/umbrella-local.yaml --set global.cloud.provider=$p --set global.cloud.region=$p > /tmp/out-$p.yaml
             echo "ok   render umbrella/$p: $(grep -c '^kind:' /tmp/out-$p.yaml) objects"
           done
           grep -q "kind: NetworkPolicy" /tmp/out-local.yaml && grep -q "name: hold-desk-backend" /tmp/out-local.yaml
           # Optional parts stay off unless enabled.
           if grep -q "name: litellm" /tmp/out-local.yaml; then echo "FAIL litellm rendered while disabled"; exit 1; fi
-          helm template hd charts/hold-desk -n release-hold-desk -f /tmp/umbrella-local.yaml --set litellm.enabled=true | grep -q "name: litellm"
+          helm template hd umbrella/hold-desk -n release-hold-desk -f /tmp/umbrella-local.yaml --set global.cloud.provider=local --set global.cloud.region=local --set litellm.enabled=true | grep -q "name: litellm"
           echo "ok   optional parts follow their flags"

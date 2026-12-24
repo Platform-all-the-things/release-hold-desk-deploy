@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the umbrella chart's per-tier values and check its dependency versions against the release set.
 
-  build_umbrella.py check          fail if charts/hold-desk/Chart.yaml dependency versions differ from the local tier of releases/hold-desk.yaml
+  build_umbrella.py check          fail if umbrella/hold-desk/Chart.yaml dependency versions differ from the local tier of releases/hold-desk.yaml
   build_umbrella.py values <tier>  print values for the umbrella: each service's values/<tier>/<service>.yaml nested under its chart name,
                                    with the release set's image digest for that tier
 """
@@ -9,7 +9,7 @@ import sys
 import yaml
 
 RS = yaml.safe_load(open("releases/hold-desk.yaml"))
-CHART = yaml.safe_load(open("charts/hold-desk/Chart.yaml"))
+CHART = yaml.safe_load(open("umbrella/hold-desk/Chart.yaml"))
 EXTRA = {"hold-desk-network": "0.1.1"}   # chart built in this repo, not a release-set service
 
 def versions(tier):
