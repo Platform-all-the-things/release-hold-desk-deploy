@@ -19,6 +19,19 @@ grantsConfigMap: hold-desk-mcp-grants
 grantsPolicy: |
   {
     "agents": {
+      "collections-agent": {
+        "enabled": true,
+        "skills": [
+          "collections-dunning"
+        ],
+        "stage": null,
+        "toolGrants": [
+          "get_hold",
+          "get_customer_credit",
+          "list_customer_invoices",
+          "add_hold_note"
+        ]
+      },
       "hold-desk-agent": {
         "enabled": true,
         "skills": [
@@ -33,9 +46,32 @@ grantsPolicy: |
           "list_customer_invoices",
           "add_hold_note"
         ]
+      },
+      "quote-desk-agent": {
+        "enabled": true,
+        "skills": [
+          "quote-desk-pricing"
+        ],
+        "stage": null,
+        "toolGrants": [
+          "get_customer_credit",
+          "get_order",
+          "get_hold",
+          "add_hold_note"
+        ]
       }
     },
     "skills": {
+      "collections-dunning": {
+        "stage": "collections",
+        "tools": [
+          "list_open_holds",
+          "get_hold",
+          "get_customer_credit",
+          "list_customer_invoices",
+          "add_hold_note"
+        ]
+      },
       "hold-desk-credit": {
         "stage": "credit",
         "tools": [
@@ -52,6 +88,15 @@ grantsPolicy: |
         "tools": [
           "get_hold",
           "get_order",
+          "add_hold_note"
+        ]
+      },
+      "quote-desk-pricing": {
+        "stage": "quote",
+        "tools": [
+          "get_customer_credit",
+          "get_order",
+          "get_hold",
           "add_hold_note"
         ]
       }
