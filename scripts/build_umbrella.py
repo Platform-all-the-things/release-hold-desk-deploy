@@ -36,6 +36,10 @@ def values(tier):
         try: v = yaml.safe_load(open(f"values/{tier}/{s['release']}.yaml")) or {}
         except FileNotFoundError: v = {}
         v = {k: x for k, x in v.items() if k != "global"}
+        if s["release"] == "hold-desk-mcp":
+            with open("overlays/mcp-grants.yaml", encoding="utf-8") as fh:
+                grants_overlay = yaml.safe_load(fh) or {}
+            v.update(grants_overlay)
         v.setdefault("image", {})["digest"] = t[s["release"]]["digest"]
         out[s["chart"]] = v
     try: net = yaml.safe_load(open(f"values/{tier}/hold-desk-network.yaml")) or {}

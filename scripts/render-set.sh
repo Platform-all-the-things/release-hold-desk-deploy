@@ -28,7 +28,11 @@ while IFS='|' read -r release chart repo local; do
   fi
   helm dependency build "$dir" >/dev/null
   for p in $PROVIDERS; do for t in local staging production; do
-    render_one "$release" "$dir" "$release" "$p" "$t"
+    if [ "$release" = hold-desk-mcp ]; then
+      render_one "$release" "$dir" "$release" "$p" "$t" -f overlays/mcp-grants.yaml
+    else
+      render_one "$release" "$dir" "$release" "$p" "$t"
+    fi
     # The backend again in AGENT_MODE=llm (LiteLLM route plus mounted skill prompts).
     if [ "$release" = hold-desk-backend ]; then render_one "${release}-llm" "$dir" "$release" "$p" "$t" -f overlays/llm.yaml -f overlays/skill-prompts.yaml; fi
     # The backend again with AGENT_URL pointing at the agent bridge (AGENT=kagent).

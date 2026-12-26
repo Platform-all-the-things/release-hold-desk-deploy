@@ -28,6 +28,7 @@ for svc in $SERVICES; do
     *) [ "$optional" = 1 ] && continue ;;
   esac
   extra=()
+  if [ "$release" = hold-desk-mcp ]; then extra=(-f overlays/mcp-grants.yaml); fi
   if [ "${LLM:-}" = 1 ] && [ "$release" = hold-desk-backend ]; then extra=(-f overlays/llm.yaml -f overlays/skill-prompts.yaml); fi
   if [ "${AGENT:-}" = kagent ] && [ "$release" = hold-desk-backend ]; then extra+=(-f overlays/kagent.yaml); fi
   helm upgrade --install "$release" "$REGISTRY/$chart" --version "$version" -n "$NAMESPACE" \
