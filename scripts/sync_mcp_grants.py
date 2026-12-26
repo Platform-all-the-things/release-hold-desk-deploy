@@ -7,6 +7,7 @@ ConfigMap at /grants (without subPath so kubelet updates it atomically in place)
 
 Usage:
   sync_mcp_grants.py [--check] <registry-dir> [output]   (output default overlays/mcp-grants.yaml)
+  sync_mcp_grants.py --check-rendered <path-or-dash> [--version <chart-version>]
 """
 import argparse
 import difflib
@@ -118,12 +119,107 @@ def render(registry):
     )
 
 
+def check_rendered_manifests(yaml_text, configmap_name="hold-desk-mcp-grants", chart_version=None):
+    """Verify rendered hold-desk-mcp manifests include the grants ConfigMap and clean mount."""
+    errors = []
+    docs = [d for d in yaml.safe_load_all(yaml_text) if isinstance(d, dict)]
+    ver_label = chart_version if chart_version else "(unknown version)"
+
+    configmaps = [
+        d for d in docs
+        if d.get("kind") == "ConfigMap" and (d.get("metadata") or {}).get("name") == configmap_name
+    ]
+    if not configmaps:
+        errors.append(
+            f"hold-desk-mcp chart {ver_label} does not render ConfigMap/{configmap_name} "
+            "(requires a chart release including release-hold-desk-mcp#7 with "
+            "templates/grants-configmap.yaml and src/grants.mjs)"
+        )
+    else:
+        raw_policy = ((configmaps[0].get("data") or {}).get("grants.json") or "").strip()
+        if not raw_policy:
+            errors.append(f"ConfigMap/{configmap_name} has empty data['grants.json']")
+        else:
+            try:
+                parsed = json.loads(raw_policy)
+                if not isinstance(parsed, dict):
+                    errors.append(f"ConfigMap/{configmap_name} data['grants.json'] must be a JSON object")
+            except json.JSONDecodeError as exc:
+                errors.append(f"ConfigMap/{configmap_name} data['grants.json'] is invalid JSON: {exc}")
+
+    deployments = [
+        d for d in docs
+        if d.get("kind") == "Deployment" and (d.get("metadata") or {}).get("name") == "hold-desk-mcp"
+    ]
+    if not deployments:
+        errors.append("missing Deployment/hold-desk-mcp in rendered manifests")
+    else:
+        pod_spec = ((deployments[0].get("spec") or {}).get("template") or {}).get("spec") or {}
+        volumes = pod_spec.get("volumes") or []
+        grants_vols = [
+            v for v in volumes
+            if v.get("name") == "grants"
+            and (v.get("configMap") or {}).get("name") == configmap_name
+        ]
+        if not grants_vols:
+            errors.append(
+                f"Deployment/hold-desk-mcp does not define volume 'grants' referencing ConfigMap/{configmap_name}"
+            )
+
+        containers = pod_spec.get("containers") or []
+        found_env = False
+        found_mount = False
+        for c in containers:
+            for e in c.get("env") or []:
+                if e.get("name") == "GRANTS_FILE" and e.get("value") == "/grants/grants.json":
+                    found_env = True
+            for m in c.get("volumeMounts") or []:
+                if m.get("name") == "grants" and m.get("mountPath") == "/grants":
+                    found_mount = True
+                    if not m.get("readOnly"):
+                        errors.append("Deployment/hold-desk-mcp volumeMount '/grants' must be readOnly: true")
+                    if m.get("subPath"):
+                        errors.append(
+                            "Deployment/hold-desk-mcp volumeMount '/grants' must not set subPath "
+                            "(blocks kubelet atomic ConfigMap updates)"
+                        )
+        if not found_env:
+            errors.append("Deployment/hold-desk-mcp missing env GRANTS_FILE=/grants/grants.json")
+        if not found_mount:
+            errors.append("Deployment/hold-desk-mcp missing volumeMount 'grants' at /grants")
+
+    return errors
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true", help="Fail if output differs from generated content")
-    ap.add_argument("registry", help="Path to release-platform-registry checkout")
+    ap.add_argument(
+        "--check-rendered",
+        metavar="PATH",
+        help="Validate rendered hold-desk-mcp manifests from PATH (or '-' for stdin)",
+    )
+    ap.add_argument("--version", default=None, help="Chart version label for --check-rendered error messages")
+    ap.add_argument("registry", nargs="?", help="Path to release-platform-registry checkout")
     ap.add_argument("output", nargs="?", default="overlays/mcp-grants.yaml")
     args = ap.parse_args(argv)
+
+    if args.check_rendered is not None:
+        if args.check_rendered == "-":
+            yaml_text = sys.stdin.read()
+        else:
+            with open(args.check_rendered, encoding="utf-8") as fh:
+                yaml_text = fh.read()
+        errors = check_rendered_manifests(yaml_text, chart_version=args.version)
+        if errors:
+            for err in errors:
+                print(f"FAIL mcp-grants: {err}")
+            return 1
+        print("mcp-grants-rendered: ok")
+        return 0
+
+    if not args.registry:
+        ap.error("registry is required unless --check-rendered is specified")
 
     expected = render(args.registry)
     if args.check:

@@ -110,17 +110,110 @@ class SyncMcpGrantsTests(unittest.TestCase):
             [{"name": "x-agent-name", "value": "hold-desk-agent"}],
         )
 
-    def test_umbrella_local_values_enable_grants_file(self):
+    def test_umbrella_local_values_default_unchanged(self):
         cwd = os.getcwd()
         os.chdir(ROOT)
         try:
-            vals = bu.values("local")
+            vals = bu.values("local", grants=False)
+        finally:
+            os.chdir(cwd)
+        mcp = vals["hold-desk-mcp"]
+        self.assertNotIn("env", mcp)
+        self.assertNotIn("grantsPolicy", mcp)
+        self.assertNotIn("extraVolumes", mcp)
+        self.assertNotIn("extraVolumeMounts", mcp)
+
+    def test_umbrella_grants_opt_in_refuses_0_1_1(self):
+        cwd = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            with self.assertRaises(SystemExit) as ctx:
+                bu.values("local", grants=True)
+        finally:
+            os.chdir(cwd)
+        msg = str(ctx.exception)
+        self.assertIn("0.1.1", msg)
+        self.assertIn("grants-configmap.yaml", msg)
+
+    def test_umbrella_grants_opt_in_merges_overlay_for_0_1_2(self):
+        import copy
+        cwd = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            rs_012 = copy.deepcopy(bu.RS)
+            rs_012["tiers"]["local"]["hold-desk-mcp"]["version"] = "0.1.2"
+            vals = bu.values("local", grants=True, rs=rs_012)
         finally:
             os.chdir(cwd)
         mcp = vals["hold-desk-mcp"]
         env = {e["name"]: e["value"] for e in mcp["env"]}
         self.assertEqual(env["GRANTS_FILE"], "/grants/grants.json")
         self.assertIn("grantsPolicy", mcp)
+
+    def _rendered_docs(self, include_cm=True, sub_path=None):
+        mount = {"name": "grants", "mountPath": "/grants", "readOnly": True}
+        if sub_path:
+            mount["subPath"] = sub_path
+        docs = [
+            {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "metadata": {"name": "hold-desk-mcp"},
+                "spec": {
+                    "template": {
+                        "spec": {
+                            "volumes": [{"name": "grants", "configMap": {"name": "hold-desk-mcp-grants"}}],
+                            "containers": [
+                                {
+                                    "name": "hold-desk-mcp",
+                                    "env": [{"name": "GRANTS_FILE", "value": "/grants/grants.json"}],
+                                    "volumeMounts": [mount],
+                                }
+                            ],
+                        }
+                    }
+                },
+            }
+        ]
+        if include_cm:
+            docs.append(
+                {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": {"name": "hold-desk-mcp-grants"},
+                    "data": {"grants.json": json.dumps({"stages": {}, "skills": {}, "agents": {}})},
+                }
+            )
+        return yaml.safe_dump_all(docs)
+
+    def test_check_rendered_accepts_valid_manifests(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "rendered.yaml")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(self._rendered_docs(include_cm=True))
+            self.assertEqual(smg.main(["--check-rendered", p]), 0)
+
+    def test_check_rendered_refuses_missing_configmap_0_1_1(self):
+        import io
+        from contextlib import redirect_stdout
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "rendered.yaml")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(self._rendered_docs(include_cm=False))
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = smg.main(["--check-rendered", p, "--version", "0.1.1"])
+            self.assertEqual(rc, 1)
+            out = buf.getvalue()
+            self.assertIn("ConfigMap/hold-desk-mcp-grants", out)
+            self.assertIn("0.1.1", out)
+
+    def test_check_rendered_refuses_subpath_mount(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "rendered.yaml")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(self._rendered_docs(include_cm=True, sub_path="grants.json"))
+            self.assertEqual(smg.main(["--check-rendered", p]), 1)
 
 
 if __name__ == "__main__":

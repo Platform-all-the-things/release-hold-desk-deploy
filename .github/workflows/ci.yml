@@ -117,6 +117,12 @@ jobs:
           GOVERNANCE_DIR: .governance
           ADAPTERS: .foundation-cluster/adapters
         run: scripts/render-set.sh
+      - name: Render with GRANTS=1 (opt-in kill switch and ConfigMap check)
+        env:
+          GOVERNANCE_DIR: .governance
+          ADAPTERS: .foundation-cluster/adapters
+          GRANTS: "1"
+        run: scripts/render-set.sh
 
   forbidden-terms:
     runs-on: ubuntu-latest

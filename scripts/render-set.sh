@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Render every service chart of the release set for every provider and tier, using this repo's
 # values/<tier>/<release>.yaml, then kubeconform and the governance policy checker.
-# Usage: scripts/render-set.sh   Env: REF (default main) = ref of each service repo, LOCAL_REPOS_DIR = use local checkouts instead,
+# Usage: [GRANTS=1] scripts/render-set.sh   Env: REF (default main) = ref of each service repo, LOCAL_REPOS_DIR = use local checkouts instead,
 #        GOVERNANCE_DIR (default ../governance-org), ADAPTERS (default ../foundation-cluster/adapters),
-#        PROVIDERS (default "local gke aks eks"), K8S_VERSION (default 1.33.0)
+#        PROVIDERS (default "local gke aks eks"), K8S_VERSION (default 1.33.0),
+#        GRANTS=1 (opt-in: also render hold-desk-mcp with overlays/mcp-grants.yaml and verify ConfigMap/hold-desk-mcp-grants)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REF="${REF:-main}"; GOV="${GOVERNANCE_DIR:-../governance-org}"; ADAPTERS="${ADAPTERS:-../foundation-cluster/adapters}"
@@ -28,10 +29,14 @@ while IFS='|' read -r release chart repo local; do
   fi
   helm dependency build "$dir" >/dev/null
   for p in $PROVIDERS; do for t in local staging production; do
-    if [ "$release" = hold-desk-mcp ]; then
-      render_one "$release" "$dir" "$release" "$p" "$t" -f overlays/mcp-grants.yaml
-    else
-      render_one "$release" "$dir" "$release" "$p" "$t"
+    render_one "$release" "$dir" "$release" "$p" "$t"
+    # The MCP server again with the fail-closed tool grant kill switch (opt-in GRANTS=1).
+    if [ "${GRANTS:-}" = 1 ] && [ "$release" = hold-desk-mcp ]; then
+      render_one "${release}-grants" "$dir" "$release" "$p" "$t" -f overlays/mcp-grants.yaml
+      if ! python3 scripts/sync_mcp_grants.py --check-rendered "$out/${release}-grants_${p}_${t}.yaml" >/dev/null; then
+        python3 scripts/sync_mcp_grants.py --check-rendered "$out/${release}-grants_${p}_${t}.yaml" || true
+        echo "FAIL grants   ${release}-grants/$p/$t"; fail=1
+      fi
     fi
     # The backend again in AGENT_MODE=llm (LiteLLM route plus mounted skill prompts).
     if [ "$release" = hold-desk-backend ]; then render_one "${release}-llm" "$dir" "$release" "$p" "$t" -f overlays/llm.yaml -f overlays/skill-prompts.yaml; fi
