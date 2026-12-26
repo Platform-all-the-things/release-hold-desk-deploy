@@ -11,13 +11,13 @@ Measured by the failure drill (`scripts/break-it/run.sh`, run nightly by `.githu
 
 ## Where to look
 
-- Alerts: `DeliveryExporterMissing`, `ScrapeTargetDown`, `UnapprovedHoldRelease` (see `foundation-observability` runbooks).
+- Alerts: `DeliveryExporterMissing`, `ScrapeTargetDown`, `UnapprovedHoldRelease`, `HoldDeskDatabaseDown` (see `foundation-observability` runbooks).
 - Audit check: `GET /api/audit/stored` (must say `ok: true`); decision trail: `GET /api/audit?correlationId=...`.
 - Backend log lines `postgres pool error (connection dropped; will reconnect on next query)` mean the pool noticed the outage and is waiting for the database.
 
 ## Known gaps found by the drill
 
-- **No alert fires when the database is down.** After 45 s only an unrelated alert was pending. Add an alert on backend 5xx rate or on audit-store errors (proposal for `foundation-observability`).
+- A database outage used to raise no alert. `HoldDeskDatabaseDown` now fires when `holddesk_database_up` is 0 for 2 minutes (backend PR 36, `foundation-observability` PR 16). Checked by unit and rule tests and the sandbox drill, not yet on a live cluster.
 - A forgotten comment on an approval used to fire `UnapprovedHoldRelease` as a critical security alert. Fixed in backend PR 32.
 - Before backend PR 31 the backend process exited when the database dropped. Fixed there.
 - Not yet drilled: the ERP mock going away, the tool server (MCP) going away, a Kubernetes node loss, Postgres failover on a managed cloud database.
