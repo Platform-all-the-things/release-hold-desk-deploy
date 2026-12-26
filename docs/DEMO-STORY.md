@@ -1,7 +1,7 @@
 # Hold Desk demo: one hold, from blocked to approved to audited (10 minutes)
 
 Audience: someone who runs order-to-cash or a finance operations team. They have never seen the platform.
-Setup: `scripts/demo-up-kind.sh` (kind cluster; UI on http://127.0.0.1:8081, Grafana on http://127.0.0.1:3000). Open the UI, Grafana
+Setup: `helm registry login ghcr.io` once (token with `read:packages`), then `scripts/demo-up-kind.sh` (kind cluster; UI on http://127.0.0.1:8081, Grafana on http://127.0.0.1:3000). Open the UI, Grafana
 ("Security / Approvals and policy violations" and "Hold Desk / Value") and keep a terminal ready for the audit check.
 
 ## The story

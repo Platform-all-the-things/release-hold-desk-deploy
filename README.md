@@ -27,7 +27,8 @@ scripts/demo-up-kind.sh      # builds the 4 service images locally, installs ser
 scripts/demo-down-kind.sh    # removes it
 ```
 
-Needs docker, kind, kubectl, helm 4.x, git and python3. It prints the Hold Desk UI (http://127.0.0.1:8081) and Grafana
+Needs docker, kind, kubectl, helm 4.x, git and python3, and a GHCR login: the shared `platform-service` chart is a private
+package, so run `helm registry login ghcr.io` once, with a GitHub token that has `read:packages`. It prints the Hold Desk UI (http://127.0.0.1:8081) and Grafana
 (http://127.0.0.1:3000, anonymous viewer, 10 dashboards) URLs. Images come from each repo's main branch into a local registry; nothing is published.
 CI job `demo-kind` runs it end to end.
 
