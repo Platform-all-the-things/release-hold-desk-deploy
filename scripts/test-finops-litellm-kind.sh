@@ -265,6 +265,7 @@ probes:
     periodSeconds: 20
 YAML
 
+helm dependency build charts/litellm >/dev/null
 helm upgrade --install litellm charts/litellm -n "$NS" \
   -f charts/litellm/values-local.yaml \
   -f "$WORK_DIR/finops-values.yaml" \

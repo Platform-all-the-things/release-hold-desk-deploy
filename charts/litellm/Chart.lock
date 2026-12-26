@@ -1,6 +1,6 @@
 dependencies:
 - name: platform-service
-  repository: file://../platform-service
+  repository: oci://ghcr.io/platform-all-the-things/charts
   version: 0.1.0
-digest: sha256:2ea68750b5d62e9ee247f672654003df81362dfa9ae316b9302bc2bfa4a9178e
+digest: sha256:de297831d3323bc094583f6997557ca19aab412a8441a1598f7c76af32fe0a9b
 generated: "2026-12-20T13:55:23.484642+08:00"

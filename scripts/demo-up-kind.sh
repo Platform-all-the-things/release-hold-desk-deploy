@@ -70,7 +70,7 @@ say "5. Hold Desk services (${NS_APP})"
 kubectl create namespace "$NS_APP" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 kubectl label namespace "$NS_APP" pod-security.kubernetes.io/enforce=restricted --overwrite >/dev/null
 install_svc() { # release chart-dir values-file
-  helm dependency build "$2" >/dev/null 2>&1 || true
+  helm dependency build "$2" >/dev/null || { echo "Could not pull platform-service from GHCR (private). See README: log in with 'helm registry login ghcr.io'." >&2; exit 1; }
   helm upgrade --install "$1" "$2" -n "$NS_APP" -f "$ADAPTER" ${3:+-f "$3"} \
     --set "image.repository=localhost:${REG_PORT}/$1" --set image.tag=demo --set "image.digest=${DIGEST[$1]}" \
     --set "telemetry.otlpEndpoint=${OTLP}" --wait --timeout 240s
