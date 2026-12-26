@@ -14,7 +14,7 @@ env:
 
 jobs:
   umbrella:
-    # The umbrella lives outside charts/ on purpose: the shared chart CI has no registry login (its callers only grant contents: read).
+    # The umbrella lives outside charts/ so that the shared per-chart CI does not install it.
     # Builds the umbrella chart from the published (private) service charts and renders it for every provider.
     runs-on: ubuntu-latest
     steps:
