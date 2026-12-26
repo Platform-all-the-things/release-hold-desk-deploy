@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Install the Hold Desk release set on one cluster, in dependency order, from the charts in GHCR.
-# Usage: [LLM=1] [YES=1] scripts/install.sh <local|gke|aks> <local|staging|production> [adapters-dir]
+# Usage: [GRANTS=1] [LLM=1] [YES=1] scripts/install.sh <local|gke|aks> <local|staging|production> [adapters-dir]
 # AGENT=kagent also installs the agent bridge and points the backend at it (AGENT_URL); needs kagent with the agents/ manifests applied.
 # Unset AGENT (the default) keeps the rule-based stub, which is also the fallback.
+# GRANTS=1 applies overlays/mcp-grants.yaml to hold-desk-mcp (opt-in; requires a pinned hold-desk-mcp chart release with templates/grants-configmap.yaml).
 # LLM=1 also installs LiteLLM and switches the backend to AGENT_MODE=llm (needs Secret litellm-provider-key).
 # Refuses eks (render-and-lint only). Staging and production need a promoted, digest-pinned release set.
 set -euo pipefail
@@ -18,6 +19,17 @@ ctx="$(kubectl config current-context)"
 echo "Installing tier '$env' on provider '$provider' into context '$ctx'"
 [ "${YES:-}" = 1 ] || { read -r -p "Continue? [y/N] " a; [ "$a" = y ] || exit 1; }
 eval "$(python3 scripts/release_set_env.py "$env")"   # sets REGISTRY, NAMESPACE, SERVICES
+# Preflight: with GRANTS=1, refuse early if the pinned hold-desk-mcp chart does not render ConfigMap/hold-desk-mcp-grants.
+if [ "${GRANTS:-}" = 1 ]; then
+  for svc in $SERVICES; do
+    IFS='|' read -r release chart version digest _ _ <<<"$svc"
+    [ "$release" = hold-desk-mcp ] || continue
+    rendered="$(helm template "$release" "$REGISTRY/$chart" --version "$version" -n "$NAMESPACE" \
+      -f "$adapters/$provider/values.yaml" -f "values/$env/$release.yaml" -f overlays/mcp-grants.yaml \
+      --set "image.digest=$digest")"
+    printf '%s\n' "$rendered" | python3 scripts/sync_mcp_grants.py --check-rendered - --version "$version"
+  done
+fi
 kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE"
 helm upgrade --install hold-desk-network charts/hold-desk-network -n "$NAMESPACE" -f "$adapters/$provider/values.yaml" --wait
 for svc in $SERVICES; do
@@ -28,6 +40,7 @@ for svc in $SERVICES; do
     *) [ "$optional" = 1 ] && continue ;;
   esac
   extra=()
+  if [ "${GRANTS:-}" = 1 ] && [ "$release" = hold-desk-mcp ]; then extra=(-f overlays/mcp-grants.yaml); fi
   if [ "${LLM:-}" = 1 ] && [ "$release" = hold-desk-backend ]; then extra=(-f overlays/llm.yaml -f overlays/skill-prompts.yaml); fi
   if [ "${AGENT:-}" = kagent ] && [ "$release" = hold-desk-backend ]; then extra+=(-f overlays/kagent.yaml); fi
   helm upgrade --install "$release" "$REGISTRY/$chart" --version "$version" -n "$NAMESPACE" \
