@@ -4,12 +4,25 @@
 //   <- { "recommendation", "rationale", "evidence" } or 502 { "error" }. It never invents a recommendation:
 //   any agent, transport or parse failure is a 502, and the backend turns that into an escalate.
 import http from "node:http";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const RECOMMENDATIONS = ["release", "keep_hold", "escalate"];
 const HOLD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const CORR_ID = /^[A-Za-z0-9_.-]{1,128}$/;
+
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+}
+
+function bearerMatches(authHeader, expected) {
+  if (!expected) return true;
+  if (typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) return false;
+  const a = Buffer.from(authHeader.slice(7));
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 export function buildPrompt({ holdId, stage }) {
   return `Review hold ${holdId} at stage ${stage}. Use your tools, then reply with JSON only in the hold-desk-recommendation/v1 shape.`;
@@ -43,11 +56,13 @@ export function parseRecommendation(text) {
   return { recommendation: r.recommendation, rationale: r.rationale.slice(0, 2000), evidence: Array.isArray(r.evidence) ? r.evidence.slice(0, 20) : [] };
 }
 
-export async function recommend({ holdId, stage }, { endpoint, stages, fetchImpl = fetch, timeoutMs = 90000 }) {
+export async function recommend({ holdId, stage, correlationId }, { endpoint, stages, fetchImpl = fetch, timeoutMs = 90000 }) {
   if (typeof holdId !== "string" || !HOLD_ID.test(holdId)) throw Object.assign(new Error("holdId is invalid"), { status: 400 });
   if (!stages.includes(stage)) throw Object.assign(new Error(`stage ${stage} is not configured`), { status: 400 });
+  const headers = { "content-type": "application/json" };
+  if (typeof correlationId === "string" && CORR_ID.test(correlationId)) headers["x-correlation-id"] = correlationId;
   const r = await fetchImpl(endpoint, {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers,
     body: JSON.stringify(a2aRequest(buildPrompt({ holdId, stage }))), signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw new Error(`kagent responded ${r.status}`);
@@ -57,16 +72,28 @@ export async function recommend({ holdId, stage }, { endpoint, stages, fetchImpl
 }
 
 export function createServer(opts) {
+  const authToken = opts.authToken || "";
   return http.createServer(async (req, res) => {
-    const send = (code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+    const send = (code, body) => {
+      res.writeHead(code, {
+        "content-type": "application/json",
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      });
+      res.end(JSON.stringify(body));
+    };
     if (req.method === "GET" && req.url === "/healthz") return send(200, { ok: true });
     if (req.method !== "POST" || req.url !== "/v1/recommend") return send(404, { error: "not found" });
+    if (!bearerMatches(req.headers.authorization, authToken)) return send(401, { error: "unauthorized" });
     let raw = "";
     for await (const chunk of req) { raw += chunk; if (raw.length > 4096) return send(413, { error: "body too large" }); }
     let input;
     try { input = JSON.parse(raw); } catch { return send(400, { error: "body is not JSON" }); }
-    try { send(200, await recommend(input || {}, opts)); }
-    catch (e) { send(e.status || 502, { error: String(e.message).slice(0, 300) }); }
+    if (!isPlainObject(input)) return send(400, { error: "body must be a JSON object" });
+    const rawCorr = req.headers["x-correlation-id"];
+    const correlationId = typeof rawCorr === "string" && CORR_ID.test(rawCorr) ? rawCorr : undefined;
+    try { send(200, await recommend({ ...input, correlationId }, opts)); }
+    catch (e) { send(e.status || 502, { error: e.status ? String(e.message).slice(0, 300) : "upstream agent error" }); }
   });
 }
 
@@ -77,9 +104,15 @@ if (isMain) {
   const env = process.env;
   const endpoint = env.KAGENT_A2A_ENDPOINT;
   if (!endpoint) { console.error("KAGENT_A2A_ENDPOINT is required"); process.exit(1); }
+  const appEnv = (env.APP_ENVIRONMENT || env.NODE_ENV || "local").toLowerCase();
+  const authToken = env.BRIDGE_AUTH_TOKEN || "";
+  if (appEnv !== "local" && appEnv !== "test" && !authToken) {
+    console.error("BRIDGE_AUTH_TOKEN is required outside local");
+    process.exit(1);
+  }
   const stages = (env.STAGES || "credit,pricing").split(",").map((s) => s.trim()).filter(Boolean);
   const port = Number(env.PORT || 8080);
-  const server = createServer({ endpoint, stages, timeoutMs: Number(env.TIMEOUT_MS || 90000) });
+  const server = createServer({ endpoint, stages, authToken, timeoutMs: Number(env.TIMEOUT_MS || 90000) });
   server.listen(port, "0.0.0.0", () => console.log(JSON.stringify({ msg: "agent-bridge listening", port, stages })));
   for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => server.close(() => process.exit(0)));
 }

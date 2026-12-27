@@ -1,9 +1,10 @@
 global:
   environment: production
 oidc:
-  # Placeholder: set the real provider in the client config. The chart refuses to render without a Secret for both values.
+  # Placeholder: set the real provider and allowed email domain(s) in the client config. The chart refuses to render without a Secret for both values.
   issuerUrl: https://sso.example.invalid/realms/holddesk
   redirectUrl: https://hold-desk.example.invalid/oauth2/callback
+  emailDomains: example.invalid
   clientSecret: {existingSecret: hold-desk-oidc}
   cookieSecret: {existingSecret: hold-desk-oidc}
 replicaCount: 2

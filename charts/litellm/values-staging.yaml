@@ -1,2 +1,8 @@
 global:
   environment: staging
+budgets:
+  enabled: true
+  defaultMaxBudget: 5.0
+  budgetDuration: "1d"
+# Must be overridden with approved regional endpoint(s) from policy/data-region.yaml (never api.moonshot.ai).
+routes: []

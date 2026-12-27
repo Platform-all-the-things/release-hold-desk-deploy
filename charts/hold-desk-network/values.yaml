@@ -13,11 +13,13 @@ services:
   erp-mock: 8080
   hold-desk-mcp: 8080
   hold-desk-backend: 8080
+  hold-desk-auth: 4180
   litellm: 4000
   agent-bridge: 8080
 
 # Flows inside the namespace: from -> to. Everything not listed is denied.
 flows:
+  - { from: hold-desk-auth, to: hold-desk-backend }
   - { from: hold-desk-backend, to: erp-mock }
   - { from: hold-desk-backend, to: hold-desk-mcp }
   - { from: hold-desk-mcp, to: erp-mock }

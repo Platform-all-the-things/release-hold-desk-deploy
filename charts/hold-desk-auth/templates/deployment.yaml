@@ -6,6 +6,8 @@
 {{- $_ := required "upstream is required" .Values.upstream -}}
 {{- if and (not $o.cookieSecure) (ne .Values.global.environment "local") -}}{{- fail "oidc.cookieSecure=false is for the local environment only" -}}{{- end -}}
 {{- if and (hasPrefix "http://" $o.issuerUrl) (ne .Values.global.environment "local") -}}{{- fail "oidc.issuerUrl must be https outside local" -}}{{- end -}}
+{{- if and (hasPrefix "http://" $o.redirectUrl) (ne .Values.global.environment "local") -}}{{- fail "oidc.redirectUrl must be https outside local" -}}{{- end -}}
+{{- if and (eq $o.emailDomains "*") (ne .Values.global.environment "local") -}}{{- fail "oidc.emailDomains=* is forbidden outside local; set allowed domains" -}}{{- end -}}
 {{- $args := list
   "--provider=oidc"
   (printf "--oidc-issuer-url=%s" $o.issuerUrl)
@@ -16,6 +18,11 @@
   (printf "--oidc-groups-claim=%s" $o.groupsClaim)
   (printf "--email-domain=%s" $o.emailDomains)
   (printf "--cookie-secure=%t" $o.cookieSecure)
+  "--cookie-httponly=true"
+  "--cookie-samesite=lax"
+  "--cookie-csrf-per-request=true"
+  "--cookie-expire=8h"
+  "--cookie-refresh=15m"
   "--skip-jwt-bearer-tokens=true"
   "--prefer-email-to-user=true"
   "--pass-user-headers=true"

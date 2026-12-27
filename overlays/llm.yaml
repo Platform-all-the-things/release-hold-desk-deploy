@@ -13,8 +13,8 @@ env:
   - name: LITELLM_API_KEY
     valueFrom:
       secretKeyRef:
-        name: litellm-master-key
-        key: master-key
+        name: litellm-backend-virtual-key
+        key: api-key
 extraVolumes:
   - name: skills
     configMap:
