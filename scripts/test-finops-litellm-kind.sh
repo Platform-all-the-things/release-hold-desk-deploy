@@ -12,8 +12,8 @@ cd "$(dirname "$0")/.."
 NS="finops-litellm-ci"
 PG_IMAGE="docker.io/library/postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579"
 NODE_IMAGE="node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400"
-MASTER_KEY="sk-finops-$(date +%s)"
-PG_PASS="pgfinopsci"
+MASTER_KEY="sk-finops-$(openssl rand -hex 24)"
+PG_PASS="$(openssl rand -hex 16)"
 PF_PID=""
 WORK_DIR="$(mktemp -d)"
 
@@ -279,9 +279,8 @@ for _ in $(seq 1 20); do
   sleep 1
 done
 
-python3 scripts/verify_finops_litellm.py \
+LITELLM_MASTER_KEY="$MASTER_KEY" python3 scripts/verify_finops_litellm.py \
   --base-url http://127.0.0.1:14000 \
-  --master-key "$MASTER_KEY" \
   --model default \
   --max-budget 0.15 \
   --poll-seconds 45

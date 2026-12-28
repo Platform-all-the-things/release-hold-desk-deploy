@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/release-platform-registry
+          ref: 007f58a17f9b03bf7cfcbacb1677b5985781b73e
           path: registry
           persist-credentials: false
       - run: python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
@@ -58,6 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/release-platform-registry
+          ref: 007f58a17f9b03bf7cfcbacb1677b5985781b73e
           path: registry
           persist-credentials: false
       - run: python3 -m pip install --user "pyyaml==${PYYAML_VERSION}"
@@ -68,13 +70,13 @@ jobs:
 
   charts:
     # Lint, kubeconform and policy for the charts that live in this repo (litellm).
-    uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@main
+    uses: Platform-all-the-things/governance-org/.github/workflows/helm-chart-ci.yml@7ea75558dd65033df3e470bb151c9920c6652750
     permissions:
       contents: read
       packages: read
     with:
       registry-login: true
-      governance-ref: main
+      governance-ref: 7ea75558dd65033df3e470bb151c9920c6652750
       kind-install: false
 
   render:
@@ -91,11 +93,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/governance-org
+          ref: 7ea75558dd65033df3e470bb151c9920c6652750
           path: .governance
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/foundation-cluster
+          ref: 91b20b2ebbcb554c642e7273d1be343728f473d4
           path: .foundation-cluster
           sparse-checkout: adapters
           persist-credentials: false
@@ -133,6 +137,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Platform-all-the-things/governance-org
+          ref: 7ea75558dd65033df3e470bb151c9920c6652750
           path: .governance
           persist-credentials: false
       - name: Forbidden terms, secret scan, licence

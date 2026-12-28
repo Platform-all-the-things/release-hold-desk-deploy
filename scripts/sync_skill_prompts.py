@@ -24,7 +24,11 @@ def build(registry):
                 skill_dir = d
         if skill_dir is None: raise SystemExit(f"stage {st['name']}: skill {st['skill']} not found")
         spec = yaml.safe_load(open(f"{registry}/skills/{skill_dir}/skill.yaml"))["spec"]
-        text = open(f"{registry}/skills/{skill_dir}/{spec['prompt']}", encoding="utf-8").read().rstrip("\n") + "\n"
+        skill_root = os.path.realpath(f"{registry}/skills/{skill_dir}")
+        prompt_path = os.path.realpath(os.path.join(skill_root, spec["prompt"]))
+        if os.path.commonpath([skill_root, prompt_path]) != skill_root:
+            raise SystemExit(f"stage {st['name']}: prompt path escapes skill directory: {spec['prompt']!r}")
+        text = open(prompt_path, encoding="utf-8").read().rstrip("\n") + "\n"
         meta = yaml.safe_load(open(f"{registry}/skills/{skill_dir}/skill.yaml"))["metadata"]
         prompts[st["name"]] = Literal(text)
         # Machine-readable part of the skill: the backend enforces it and checks the prompt against the sha256.

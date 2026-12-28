@@ -152,17 +152,23 @@ def verify_finops(
 
 
 def main(argv: list[str] | None = None) -> int:
+    import os
+
     parser = argparse.ArgumentParser(description="Verify LiteLLM FinOps budgets and Prometheus callbacks")
     parser.add_argument("--base-url", required=True)
-    parser.add_argument("--master-key", required=True)
+    parser.add_argument("--master-key", default="", help="Prefer LITELLM_MASTER_KEY env var to avoid exposing secrets in argv")
     parser.add_argument("--model", default="default")
     parser.add_argument("--max-budget", type=float, default=0.15)
     parser.add_argument("--poll-seconds", type=float, default=30.0)
     args = parser.parse_args(argv)
+    master_key = args.master_key or os.environ.get("LITELLM_MASTER_KEY", "")
+    if not master_key:
+        print("ERROR: LITELLM_MASTER_KEY env var (or --master-key) is required", file=sys.stderr)
+        return 2
     try:
         res = verify_finops(
             base_url=args.base_url,
-            master_key=args.master_key,
+            master_key=master_key,
             model=args.model,
             max_budget=args.max_budget,
             poll_seconds=args.poll_seconds,

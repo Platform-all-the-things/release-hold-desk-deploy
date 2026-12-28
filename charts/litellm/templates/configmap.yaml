@@ -1,3 +1,16 @@
+{{- $env := .Values.global.environment -}}
+{{- $isNonLocal := and (ne $env "") (ne $env "local") -}}
+{{- if $isNonLocal -}}
+  {{- if not (and .Values.budgets .Values.budgets.enabled) -}}{{ fail "budgets.enabled must be true outside local" }}{{- end -}}
+  {{- if not .Values.routes -}}{{ fail "routes must explicitly list approved endpoints outside local" }}{{- end -}}
+  {{- range .Values.routes -}}
+    {{- if contains "api.moonshot.ai" (.apiBase | default "") -}}{{ fail "unverified api.moonshot.ai route is forbidden outside local" }}{{- end -}}
+  {{- end -}}
+  {{- $envNames := list -}}
+  {{- range .Values.env -}}{{- $envNames = append $envNames .name -}}{{- end -}}
+  {{- if not (has "DATABASE_URL" $envNames) -}}{{ fail "DATABASE_URL env var is required when budgets are enforced outside local" }}{{- end -}}
+  {{- if not (has "LITELLM_SALT_KEY" $envNames) -}}{{ fail "LITELLM_SALT_KEY env var is required outside local" }}{{- end -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

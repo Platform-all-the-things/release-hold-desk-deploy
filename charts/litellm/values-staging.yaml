@@ -1,2 +1,38 @@
 global:
   environment: staging
+budgets:
+  enabled: true
+  defaultMaxBudget: 5.0
+  budgetDuration: "1d"
+# Must be overridden with approved regional endpoint(s) from policy/data-region.yaml (never api.moonshot.ai).
+routes:
+  - name: default
+    model: openai/placeholder
+    apiBase: https://llm.staging.example.invalid/v1
+env:
+  - name: HOME
+    value: /tmp
+  - name: LLM_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: litellm-provider-key
+        key: api-key
+  - name: LITELLM_TELEMETRY
+    value: "False"
+  - name: LITELLM_LOCAL_MODEL_COST_MAP
+    value: "True"
+  - name: LITELLM_MASTER_KEY
+    valueFrom:
+      secretKeyRef:
+        name: litellm-master-key
+        key: master-key
+  - name: DATABASE_URL
+    valueFrom:
+      secretKeyRef:
+        name: litellm-db
+        key: database-url
+  - name: LITELLM_SALT_KEY
+    valueFrom:
+      secretKeyRef:
+        name: litellm-salt
+        key: salt-key

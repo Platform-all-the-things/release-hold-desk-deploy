@@ -22,11 +22,16 @@ def check(policy, chart_values, release_set, values_dir, check_all=False):
         try: tier_values = yaml.safe_load(open(f"{values_dir}/{tier}/litellm.yaml")) or {}
         except FileNotFoundError: tier_values = {}
         for route in routes_for(chart_values, tier_values):
-            host = urlparse(route.get("apiBase", "")).hostname
+            parsed = urlparse(route.get("apiBase", ""))
+            host = parsed.hostname
+            if parsed.scheme != "https":
+                errors.append(f"{tier}: route {route.get('name')} must use https scheme")
+                continue
             if not host: errors.append(f"{tier}: route {route.get('name')} has no apiBase host"); continue
             ep = endpoints.get(host)
             if ep is None: errors.append(f"{tier}: {host} is not listed in the data-region policy"); continue
-            if tier not in (ep.get("tiers") or []): errors.append(f"{tier}: {host} is not approved for {tier}"); continue
+            ep_tiers = ep.get("tiers") or []
+            if not ep_tiers or tier not in ep_tiers: errors.append(f"{tier}: {host} is not approved for {tier}"); continue
             if ep.get("region") not in allowed: errors.append(f"{tier}: {host} region {ep.get('region')!r} is not in allowedRegions {sorted(allowed)}")
     return errors
 

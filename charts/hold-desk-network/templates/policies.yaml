@@ -166,9 +166,18 @@ spec:
   egress:
     - to:
 {{- range $e.cidrs }}
-{{- if regexMatch "^(10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|127\\.|0\\.)" . }}{{ fail (printf "externalEgress cidr %s is a private or reserved range: external egress is for the internet only" .) }}{{ end }}
+{{- if regexMatch "^(10\\.|192\\.168\\.|169\\.254\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.|127\\.|0\\.|::1|fc|fd|fe80)" (lower .) }}{{ fail (printf "externalEgress cidr %s is a private or reserved range: external egress is for the internet only" .) }}{{ end }}
         - ipBlock:
             cidr: {{ . | quote }}
+            {{- if eq . "0.0.0.0/0" }}
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+            {{- end }}
 {{- end }}
       ports:
 {{- range $e.ports }}
